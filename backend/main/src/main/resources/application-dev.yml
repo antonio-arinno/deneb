@@ -1,0 +1,8 @@
+spring:
+  datasource:
+    url: ${DENEB_DB_URL}
+    username: ${DENEB_DB_USERNAME}
+    password: ${DENEB_DB_PASSWORD}
+logging:
+  level:
+    com.arinno.deneb: INFO

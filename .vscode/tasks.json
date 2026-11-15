@@ -1,0 +1,38 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Deneb: backend verify",
+      "type": "shell",
+      "command": "${workspaceFolder}\\backend\\mvnw.cmd",
+      "args": ["-B", "clean", "verify"],
+      "options": { "cwd": "${workspaceFolder}\\backend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Deneb: frontend tests",
+      "type": "shell",
+      "command": "npm.cmd",
+      "args": ["test", "--", "--watch=false"],
+      "options": { "cwd": "${workspaceFolder}\\frontend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Deneb: frontend build",
+      "type": "shell",
+      "command": "npm.cmd",
+      "args": ["run", "build"],
+      "options": { "cwd": "${workspaceFolder}\\frontend" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Deneb: frontend serve",
+      "type": "shell",
+      "command": "npm.cmd",
+      "args": ["start", "--", "--host", "localhost"],
+      "options": { "cwd": "${workspaceFolder}\\frontend" },
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}

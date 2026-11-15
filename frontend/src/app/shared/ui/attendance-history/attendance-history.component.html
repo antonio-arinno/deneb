@@ -1,0 +1,52 @@
+<mat-card appearance="outlined" class="attendance-history" [attr.aria-busy]="loading()">
+  <div class="history-heading"><mat-card-title>Historial de fichajes</mat-card-title></div>
+  <mat-card-content>
+    @if (loading()) { <mat-progress-bar mode="indeterminate" aria-label="Cargando historial de fichajes" /> }
+    @if (error()) {
+      <div class="form-error" role="alert">
+        {{ error() }} <button mat-button type="button" (click)="retry.emit()">Reintentar</button>
+      </div>
+    } @else if (!loading() && records().length === 0) {
+      <p class="status" role="status">No hay fichajes para mostrar.</p>
+    } @else if (records().length > 0) {
+      <div class="table-scroll">
+        <table mat-table [dataSource]="records()" [trackBy]="trackRecord" aria-label="Historial de fichajes">
+          <ng-container matColumnDef="localDate">
+            <th mat-header-cell *matHeaderCellDef>Fecha</th>
+            <td mat-cell *matCellDef="let record">{{ date(record.localDate) }}</td>
+          </ng-container>
+          <ng-container matColumnDef="clockInAt">
+            <th mat-header-cell *matHeaderCellDef>Hora de entrada</th>
+            <td mat-cell *matCellDef="let record">{{ time(record.clockInAt) }}</td>
+          </ng-container>
+          <ng-container matColumnDef="clockOutAt">
+            <th mat-header-cell *matHeaderCellDef>Hora de salida</th>
+            <td mat-cell *matCellDef="let record">
+              @if (record.clockOutAt) {
+                {{ time(record.clockOutAt) }}
+              } @else {
+                <mat-chip-set class="attendance-chip-set" aria-label="Estado del fichaje">
+                  @if (isToday(record.localDate)) {
+                    <mat-chip class="attendance-chip attendance-chip--current">En curso</mat-chip>
+                  } @else {
+                    <mat-chip class="attendance-chip attendance-chip--open-past">Sin salida registrada</mat-chip>
+                  }
+                </mat-chip-set>
+              }
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="duration">
+            <th mat-header-cell *matHeaderCellDef>Duración / Total de horas</th>
+            <td mat-cell *matCellDef="let record">{{ duration(record) }}</td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="columns"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns"></tr>
+        </table>
+      </div>
+    }
+    <mat-paginator [length]="totalElements()" [pageIndex]="pageIndex()" [pageSize]="pageSize()"
+      [pageSizeOptions]="[10, 20, 50]" [disabled]="loading() || !!error()"
+      (page)="pageChanged.emit($event)" aria-label="Paginación del historial de fichajes"
+      showFirstLastButtons />
+  </mat-card-content>
+</mat-card>

@@ -1,0 +1,51 @@
+@switch (data.kind) {
+  @case ('reopen') {
+    <h2 mat-dialog-title>Continuar la jornada</h2>
+    <mat-dialog-content>
+      @if (clockOutTime) {
+        <span class="recorded-time">Salida registrada a las {{ clockOutTime }} (Madrid)</span>
+      }
+      Tu salida de hoy ya está registrada. ¿Deseas eliminarla para continuar la jornada de trabajo?
+      Se conservará tu hora de entrada original.
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-button [mat-dialog-close]="'cancel'" cdkFocusInitial>Mantener la salida</button>
+      <button mat-flat-button [mat-dialog-close]="'confirm'">Continuar jornada</button>
+    </mat-dialog-actions>
+  }
+  @case ('finish') {
+    <h2 mat-dialog-title>Finalizar la jornada</h2>
+    <mat-dialog-content>¿Deseas registrar tu salida y finalizar la jornada laboral de hoy?</mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-button [mat-dialog-close]="'cancel'" cdkFocusInitial>Cancelar</button>
+      <button mat-button [mat-dialog-close]="'leave'">Cerrar sesión sin registrar salida</button>
+      <button mat-flat-button [mat-dialog-close]="'confirm'">Finalizar jornada y cerrar sesión</button>
+    </mat-dialog-actions>
+  }
+  @case ('recorded') {
+    <h2 mat-dialog-title>Jornada finalizada</h2>
+    <mat-dialog-content>
+      @if (clockOutTime) {
+        <span class="recorded-time">Salida registrada a las {{ clockOutTime }} (Madrid)</span>
+      }
+      La finalización de tu jornada ya está registrada, posiblemente desde otro terminal.
+      No se modificará la hora de salida.
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-flat-button [mat-dialog-close]="'leave'" cdkFocusInitial>Cerrar sesión</button>
+    </mat-dialog-actions>
+  }
+  @case ('error') {
+    <h2 mat-dialog-title>No se pudo confirmar el fichaje</h2>
+    <mat-dialog-content>
+      No hemos podido confirmar el estado de tu jornada con el servidor.
+      Puedes reintentar o cerrar sesión sin enviar otro registro de salida.
+      Si una petición anterior llegó al servidor, puede haberse guardado.
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-button [mat-dialog-close]="'cancel'" cdkFocusInitial>Cancelar</button>
+      <button mat-button [mat-dialog-close]="'leave'">Cerrar sesión sin registrar salida</button>
+      <button mat-flat-button [mat-dialog-close]="'retry'">Reintentar</button>
+    </mat-dialog-actions>
+  }
+}

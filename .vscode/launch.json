@@ -1,0 +1,14 @@
+{
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Spring Boot-DenebApplication<deneb-app>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}\\backend",
+            "mainClass": "com.arinno.deneb.DenebApplication",
+            "projectName": "deneb-app",
+            "args": "--spring.profiles.active=dev",
+            "envFile": "${workspaceFolder}\\.env"
+        }
+    ]
+}

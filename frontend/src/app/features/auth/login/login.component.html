@@ -1,0 +1,3 @@
+@if (expired()) { <p class="status" role="status">Tu sesión ha caducado. Inicia sesión de nuevo.</p> }
+    <app-auth-card [pending]="formState.pending()" [error]="formState.error()" [fieldErrors]="formState.fieldErrors()"
+      (loginRequested)="submit($event)" />

@@ -1,0 +1,20 @@
+<div class="public-layout">
+  <a class="skip-link" href="#main-content">Ir al contenido</a>
+  <mat-toolbar class="public-toolbar">
+    <a class="brand-block" routerLink="/" [attr.aria-label]="brand.name">
+      <span class="brand-mark" aria-hidden="true">{{ brand.mark }}</span>
+      <span class="brand-name">{{ brand.name }}</span>
+    </a>
+    <span class="spacer"></span>
+    <button mat-button type="button" class="welcome-button" [matMenuTriggerFor]="publicMenu"
+      aria-label="Bienvenido, opciones de usuario">
+      <span>Bienvenido</span><mat-icon iconPositionEnd>account_circle</mat-icon>
+    </button>
+    <mat-menu #publicMenu="matMenu">
+      <a mat-menu-item routerLink="/auth/login"><mat-icon>login</mat-icon>Iniciar sesión</a>
+      <a mat-menu-item routerLink="/auth/register"><mat-icon>account_box</mat-icon>Registrarse</a>
+    </mat-menu>
+  </mat-toolbar>
+  <main id="main-content" class="public-content" tabindex="-1"><router-outlet /></main>
+  <footer class="app-footer">{{ brand.footer }}</footer>
+</div>

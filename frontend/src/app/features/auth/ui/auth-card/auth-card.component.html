@@ -1,0 +1,48 @@
+<mat-card appearance="outlined" class="auth-card">
+  <mat-card-header>
+    <mat-card-title>{{ registration() ? 'Crear cuenta' : 'Iniciar sesión' }}</mat-card-title>
+    <mat-card-subtitle>{{ registration() ? 'Registra tu compañía en ' : 'Accede a tu cuenta de ' }}{{ brand.name }}</mat-card-subtitle>
+  </mat-card-header>
+  <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="pending()">
+    <mat-card-content>
+      @if (registration()) {
+        <mat-form-field appearance="outline">
+          <mat-label>Compañía</mat-label><input matInput formControlName="companyName" autocomplete="organization">
+          @if (errorMessage('companyName'); as message) { <mat-error>{{ message }}</mat-error> }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Nombre</mat-label><input matInput formControlName="firstName" autocomplete="given-name">
+          @if (errorMessage('firstName'); as message) { <mat-error>{{ message }}</mat-error> }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Apellidos</mat-label><input matInput formControlName="lastName" autocomplete="family-name">
+          @if (errorMessage('lastName'); as message) { <mat-error>{{ message }}</mat-error> }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Email</mat-label><input matInput formControlName="email" type="email" autocomplete="email">
+          @if (errorMessage('email'); as message) { <mat-error>{{ message }}</mat-error> }
+        </mat-form-field>
+      }
+      <mat-form-field appearance="outline">
+        <mat-label>Usuario</mat-label><input matInput formControlName="username" autocomplete="username">
+        @if (errorMessage('username'); as message) { <mat-error>{{ message }}</mat-error> }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Contraseña</mat-label>
+        <input matInput formControlName="password" [type]="passwordVisible() ? 'text' : 'password'"
+          [attr.autocomplete]="registration() ? 'new-password' : 'current-password'">
+        <button mat-icon-button matSuffix type="button" (click)="togglePassword()"
+          [attr.aria-label]="passwordVisible() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+          <mat-icon>{{ passwordVisible() ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+        @if (errorMessage('password'); as message) { <mat-error>{{ message }}</mat-error> }
+      </mat-form-field>
+      @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+    </mat-card-content>
+    <mat-card-footer>
+      <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || pending()">
+        {{ pending() ? 'Enviando…' : (registration() ? 'Crear cuenta' : 'Entrar') }}
+      </button>
+    </mat-card-footer>
+  </form>
+</mat-card>

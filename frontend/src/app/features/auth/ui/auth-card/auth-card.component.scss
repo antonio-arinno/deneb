@@ -1,0 +1,11 @@
+:host { display: block; width: 100%; }
+.auth-card {
+  max-width: 460px; width: calc(100% - 32px); margin: 32px auto;
+  padding: 8px 4px 4px; border-radius: 16px;
+  box-shadow: 0 12px 30px rgb(15 23 42 / 10%);
+}
+mat-card-header { justify-content: center; text-align: center; margin-bottom: 16px; }
+mat-card-title { margin: 8px 0 4px; }
+mat-card-footer { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 12px; padding: 8px 16px 16px; }
+mat-card-footer button[type="submit"] { border-radius: 999px; }
+@media (max-width: 600px) { .auth-card { width: 100%; margin: 12px auto; } }

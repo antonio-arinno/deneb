@@ -1,0 +1,32 @@
+<app-user-card [user]="user()" [loading]="requestState.loading()" [error]="requestState.error()"
+    (retry)="retry()">
+  <div card-actions class="detail-actions">
+    @if (deletionState.error()) {
+      <p class="form-error" role="alert">{{ deletionState.error() }}</p>
+    }
+    @if (accessState.error()) {
+      <p class="form-error" role="alert">{{ accessState.error() }}
+        <button mat-button type="button" [disabled]="accessState.pending()" (click)="retry()">Recargar cuenta</button>
+      </p>
+    }
+    <div class="action-buttons">
+      <a mat-stroked-button routerLink="/users">Volver a usuarios</a>
+      @if (!requestState.loading() && user()) {
+        <button mat-flat-button type="button" [disabled]="ownAccount || accessState.pending() || deletionState.pending()" (click)="changeLevel()">
+          {{ accessState.pending() ? 'Cambiando…' : 'Cambiar nivel de acceso' }}
+        </button>
+        <button mat-stroked-button type="button" color="warn" [disabled]="ownAccount || deletionState.pending() || accessState.pending()" (click)="remove()">
+          {{ deletionState.pending() ? 'Deshabilitando…' : 'Deshabilitar usuario' }}
+        </button>
+      }
+    </div>
+  </div>
+</app-user-card>
+@if (user()) {
+  <app-attendance-history [records]="attendancePage()?.content ?? []"
+      [totalElements]="attendancePage()?.totalElements ?? 0"
+      [pageIndex]="attendancePageIndex()" [pageSize]="attendancePageSize()"
+      [loading]="attendanceState.loading()" [error]="attendanceState.error()"
+      (pageChanged)="changeAttendancePage($event)"
+      (retry)="retryAttendance()" />
+}

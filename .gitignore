@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+target/
+**/target/
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+frontend/.tsupgrader/runtime-validation/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+*.log

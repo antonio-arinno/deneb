@@ -1,0 +1,50 @@
+.attendance-history {
+  margin-top: 20px;
+}
+
+.history-heading {
+  padding: 20px 20px 0;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+}
+
+.attendance-chip-set {
+  display: inline-flex;
+}
+
+.attendance-chip {
+  --mdc-chip-container-height: 22px;
+  --mdc-chip-label-text-size: 0.7rem;
+  border-radius: 999px;
+  padding: 0 7px;
+}
+
+.attendance-chip--current {
+  --mdc-chip-elevated-container-color: #e8f1fb;
+  --mdc-chip-label-text-color: #245b86;
+}
+
+.attendance-chip--open-past {
+  --mdc-chip-elevated-container-color: #f5efe3;
+  --mdc-chip-label-text-color: #725b32;
+}
+
+.form-error {
+  margin: 12px 0;
+}
+
+@media (max-width: 600px) {
+  .history-heading {
+    padding: 16px 12px 0;
+  }
+
+  mat-card-content {
+    padding: 0 8px 8px;
+  }
+}

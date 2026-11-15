@@ -1,0 +1,29 @@
+<form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="pending()">
+  <div class="form-grid">
+    <mat-form-field appearance="outline"><mat-label>Usuario</mat-label><input matInput formControlName="username" autocomplete="username" [readonly]="!creating()">
+      @if (errorMessage('username'); as message) { <mat-error>{{ message }}</mat-error> }</mat-form-field>
+    <mat-form-field appearance="outline"><mat-label>Nombre</mat-label><input matInput formControlName="firstName" autocomplete="given-name">
+      @if (errorMessage('firstName'); as message) { <mat-error>{{ message }}</mat-error> }</mat-form-field>
+    <mat-form-field appearance="outline"><mat-label>Apellidos</mat-label><input matInput formControlName="lastName" autocomplete="family-name">
+      @if (errorMessage('lastName'); as message) { <mat-error>{{ message }}</mat-error> }</mat-form-field>
+    <mat-form-field appearance="outline"><mat-label>Email</mat-label><input matInput formControlName="email" type="email" autocomplete="email">
+      @if (errorMessage('email'); as message) { <mat-error>{{ message }}</mat-error> }</mat-form-field>
+    @if (creating()) {
+      <mat-form-field appearance="outline"><mat-label>Contraseña inicial</mat-label><input matInput formControlName="password" type="password" autocomplete="new-password">
+        @if (errorMessage('password'); as message) { <mat-error>{{ message }}</mat-error> }</mat-form-field>
+    }
+    @if (creating() && allowAccessLevel()) {
+      <mat-form-field appearance="outline">
+        <mat-label>Nivel de acceso</mat-label>
+        <mat-select formControlName="accessLevel">
+          <mat-option value="USER">Usuario</mat-option>
+          <mat-option value="ADMIN">Administrador</mat-option>
+        </mat-select>
+        @if (errorMessage('accessLevel'); as message) { <mat-error>{{ message }}</mat-error> }
+      </mat-form-field>
+      <p class="access-description">{{ levelDescriptions[form.controls.accessLevel.value] }}</p>
+    }
+  </div>
+  @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+  <div class="form-actions"><button mat-flat-button type="submit" [disabled]="form.invalid || pending()">{{ pending() ? 'Guardando…' : 'Guardar' }}</button></div>
+</form>

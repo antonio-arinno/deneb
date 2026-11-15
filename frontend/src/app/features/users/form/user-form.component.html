@@ -1,0 +1,4 @@
+<app-user-card [creating]="true" [loading]="false" [pending]="formState.pending()" [error]="formState.error()"
+    [fieldErrors]="formState.fieldErrors()" (identitySaved)="submit($event)">
+  <div card-actions class="card-actions"><a mat-stroked-button routerLink="/users">Volver a usuarios</a></div>
+</app-user-card>

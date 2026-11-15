@@ -1,0 +1,10 @@
+<app-user-card #profileCard [user]="user()" [ownProfile]="true" [loading]="loadingState.loading()"
+    [pending]="profileState.pending()" [error]="loadingState.error()" [fieldErrors]="profileState.fieldErrors()"
+    [passwordPending]="passwordState.pending()" [passwordError]="passwordState.error()"
+    [passwordFieldErrors]="passwordState.fieldErrors()" (identitySaved)="saveProfile($event)"
+    (passwordChanged)="changePassword($event)" (retry)="loadProfile()" />
+<app-attendance-history [records]="attendancePage()?.content ?? []"
+    [totalElements]="attendancePage()?.totalElements ?? 0"
+    [pageIndex]="attendancePageIndex()" [pageSize]="attendancePageSize()"
+    [loading]="attendanceState.loading()" [error]="attendanceState.error()"
+    (pageChanged)="changeAttendancePage($event)" (retry)="loadAttendance(attendancePageIndex(), attendancePageSize())" />

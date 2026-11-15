@@ -1,0 +1,43 @@
+<mat-card appearance="outlined" class="page-card" [class.user-detail-card]="!creating() && !ownProfile()" [attr.aria-busy]="loading()">
+  <mat-card-header>
+    <mat-card-title>{{ creating() ? 'Nuevo usuario' : (ownProfile() ? 'Mi perfil' : 'Detalle de usuario') }}</mat-card-title>
+    <mat-card-subtitle>{{ creating() || ownProfile() ? 'Identidad y acceso' : 'Datos de la cuenta' }}</mat-card-subtitle>
+  </mat-card-header>
+  <mat-card-content>
+    @if (loading()) { <mat-progress-bar mode="indeterminate" aria-label="Cargando perfil" /> }
+    @if (!loading() && (creating() || user())) {
+      <div class="detail-grid" [class.readonly-grid]="!ownProfile()">
+        <section class="detail-section" aria-label="Datos personales">
+          <h2 class="section-title">{{ creating() || ownProfile() ? 'Datos personales' : 'Información general' }}</h2>
+          @if (creating() || ownProfile()) {
+            <app-identity-form [user]="user()" [creating]="creating()" [allowAccessLevel]="creating()" [pending]="pending()" [error]="error()"
+              [fieldErrors]="fieldErrors()" (saved)="identitySaved.emit($event)" />
+          } @else {
+            <dl class="identity-summary">
+              <div><dt>Usuario</dt><dd>{{ user()?.username }}</dd></div>
+              <div><dt>Nombre</dt><dd>{{ user()?.firstName }}</dd></div>
+              <div><dt>Apellidos</dt><dd>{{ user()?.lastName }}</dd></div>
+              <div><dt>Email</dt><dd>{{ user()?.email }}</dd></div>
+              @if (user(); as current) {
+                <div><dt>Nivel de acceso</dt><dd>{{ levelLabels[current.accessLevel] }}</dd></div>
+              }
+            </dl>
+          }
+        </section>
+        @if (ownProfile()) {
+          <section class="detail-section" aria-label="Acceso">
+          <h2 class="section-title">Acceso</h2>
+          @if (user(); as current) { <p>Nivel de acceso: <strong>{{ levelLabels[current.accessLevel] }}</strong></p> }
+          @if (ownProfile()) {
+            <app-password-form [pending]="passwordPending()" [error]="passwordError()" [fieldErrors]="passwordFieldErrors()"
+              (changed)="passwordChanged.emit($event)" />
+          }
+          </section>
+        }
+      </div>
+    } @else if (!loading() && error()) {
+      <p class="form-error" role="alert">{{ error() }} <button mat-button type="button" (click)="retry.emit()">Reintentar</button></p>
+    } @else if (!loading()) { <p class="status">No hay datos de usuario.</p> }
+  </mat-card-content>
+  <ng-content select="[card-actions]" />
+</mat-card>

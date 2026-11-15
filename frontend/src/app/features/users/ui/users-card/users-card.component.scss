@@ -1,0 +1,7 @@
+.mat-mdc-row { cursor: pointer; }
+.mat-mdc-row:hover, .mat-mdc-row:focus-visible {
+  background-color: color-mix(in srgb, var(--app-secondary) 8%, transparent);
+}
+.mat-mdc-row:focus-visible { outline: 2px solid var(--app-primary); outline-offset: -2px; }
+.mat-mdc-row[aria-disabled="true"] { cursor: wait; }
+.mat-column-username { border-right: 1px solid var(--app-border); }

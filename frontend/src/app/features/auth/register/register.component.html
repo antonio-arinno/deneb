@@ -1,0 +1,3 @@
+<app-auth-card [registration]="true" [pending]="formState.pending()" [error]="formState.error()"
+    [fieldErrors]="formState.fieldErrors()"
+    (registrationRequested)="submit($event)" />

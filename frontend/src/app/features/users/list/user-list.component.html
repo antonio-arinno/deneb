@@ -1,0 +1,4 @@
+<app-users-card [users]="pageData()?.content ?? []" [totalElements]="pageData()?.totalElements ?? 0"
+    [pageIndex]="pageData()?.number ?? 0" [pageSize]="pageData()?.size ?? pageSize()"
+    [loading]="requestState.loading()" [error]="requestState.error()" [administrator]="true"
+    (pageChanged)="changePage($event)" (retry)="load(pageIndex(), pageSize())" />

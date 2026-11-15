@@ -1,0 +1,51 @@
+.user-detail-card {
+  background: var(--app-background-end);
+
+  mat-card-header {
+    padding: 20px 20px 12px;
+  }
+
+
+  .detail-section {
+    padding: 16px;
+  }
+
+  .detail-grid.readonly-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .section-title {
+    margin: 0 0 16px;
+    font-size: .875rem;
+  }
+}
+
+.identity-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 32px;
+  margin: 0;
+
+  dt {
+    margin-bottom: 4px;
+    color: var(--app-muted);
+    font-size: .75rem;
+  }
+
+  dd {
+    margin: 0;
+    font-size: .875rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 600px) {
+  .user-detail-card mat-card-header {
+    padding: 16px 12px 12px;
+  }
+
+  .identity-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
