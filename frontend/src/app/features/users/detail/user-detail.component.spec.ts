@@ -25,17 +25,19 @@ function flushHistory(http: HttpTestingController): void {
 describe('UserDetailComponent', () => {
   let http: HttpTestingController;
   let dialogOpen: ReturnType<typeof vi.fn>;
+  let snackbarOpen: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     sessionStorage.clear();
     dialogOpen = vi.fn();
+    snackbarOpen = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '42' }) } } },
-        { provide: MatSnackBar, useValue: { open: vi.fn() } },
+        { provide: MatSnackBar, useValue: { open: snackbarOpen } },
         { provide: MatDialog, useValue: { open: dialogOpen } },
       ],
     });
@@ -47,7 +49,7 @@ describe('UserDetailComponent', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders separate identity fields without an empty access panel and keeps actions inside the card', () => {
+  it('groups identity and access in separate panels and keeps actions inside the card', () => {
     const fixture = TestBed.createComponent(UserDetailComponent);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('mat-progress-bar')).not.toBeNull();
@@ -61,10 +63,11 @@ describe('UserDetailComponent', () => {
       .toEqual(['Usuario', 'Nombre', 'Apellidos', 'Email', 'Nivel de acceso']);
     expect(Array.from(element.querySelectorAll('dd'), field => field.textContent?.trim()))
       .toEqual([user.username, user.firstName, user.lastName, user.email, 'Usuario']);
-    expect(element.querySelectorAll('.detail-section')).toHaveLength(1);
-    expect(element.querySelector('section[aria-label="Acceso"]')).toBeNull();
+    expect(element.querySelectorAll('.detail-section')).toHaveLength(2);
+    expect(element.querySelector('section[aria-label="Acceso"] dd')?.textContent?.trim()).toBe('Usuario');
+    expect(element.querySelector('.detail-toolbar a')?.getAttribute('href')).toBe('/users');
     expect(element.querySelector('mat-card .detail-actions button[color="warn"]')?.textContent).toContain('Deshabilitar usuario');
-    expect(element.querySelector('mat-card .detail-actions a')?.getAttribute('href')).toBe('/users');
+    expect(element.querySelector('.detail-actions a')).toBeNull();
   });
 
   it('shows loading errors and retries the query', () => {
@@ -103,6 +106,7 @@ describe('UserDetailComponent', () => {
     fixture.detectChanges();
     expect(button.disabled).toBe(false);
     expect(fixture.nativeElement.querySelector('mat-card .detail-actions [role="alert"]')).not.toBeNull();
+    expect(snackbarOpen).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
     button.click();
     http.expectOne({ method: 'DELETE', url: '/api/users/42' }).flush(null);
@@ -127,6 +131,7 @@ describe('UserDetailComponent', () => {
     request.flush({ message: 'El nivel ha cambiado.' }, { status: 409, statusText: 'Conflict' });
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain('El nivel ha cambiado.');
+    expect(snackbarOpen).not.toHaveBeenCalled();
     fixture.nativeElement.querySelector('[role="alert"] button').click();
     http.expectOne('/api/users/42').flush({ ...user, accessLevel: 'ADMIN' });
     flushHistory(http);

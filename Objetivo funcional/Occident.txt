@@ -1,0 +1,94 @@
+Occident gco:
+Numero de expediente
+Ramo
+
+
+Datos:
+Nombre de asegurado (todos los datos)
+Tipo siniestro
+Causa siniestro
+Observaciones
+Fecha entrada
+Fecha ocurrencia
+Fecha prescripción
+Fecha terminación
+Fecha limite
+
+Causante (Tercero (responsable)):
+Nombre de responsable (todos los datos)
+
+Costes:
+Concepto - importe pagado (varios)
+Importe pendiente
+Importe a cobrar
+Importe ofertado
+importe recobrado
+Total recobro acumulado
+Total r definitivo
+Suma concurrente
+couta reparto
+Fecha entrada
+Fecha ocurrencia
+Fecha prescripcion
+otros datos
+comentarios
+
+Evolutivo
+fecha
+evento o información
+
+Adicional:
+Tipo concepto
+Tipo causante
+Estado
+pagar asegurado
+cobro parcial
+fecha - importe - pagador (varios)
+
+
+Estado:
+Iniciadas gestiones
+Pendiente Respuesta eléctrica
+Pendiente respuesta causante
+pendiente docu inf cliente
+pendiente estudio compañía
+	acepta culpa - pendiente oferta
+	pendiente respuesta SGR
+pendiente recepción pago
+	pago causante
+	pago plazos
+--------
+Gastos asociados
+descripción gasto 
+importe gasto
+Burofax
+numero telegramas 
+fecha telegrama
+-------
+terminado
+	localización
+	cobrado
+	accion judicial - motivo
+	fallido
+		identif insuf
+		falta pruebas
+		rehuse cia contrario
+		rehuse causante
+		culpa asegurado
+		gestión no rentable
+		otros (texto)
+	improcedente
+		se hace cargo la contraria
+		caso prescrito
+		recl aytos org pub (patrimonial)
+		importe mínimo
+		culpa asegurado
+		sin cobertura
+		no reclamable
+	
+Agenda
+expediente
+Fecha
+código
+texto
+

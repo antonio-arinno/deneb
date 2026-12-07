@@ -36,7 +36,14 @@ export class FormState {
     this.pendingState.set(false);
     this.errorState.set(message);
     this.fieldErrorsState.set(fieldErrors);
-    this.notification.error(message);
+  }
+
+  clearFieldError(fieldName: string): void {
+    const errors = this.fieldErrorsState();
+    if (!(fieldName in errors)) return;
+    this.fieldErrorsState.set(Object.fromEntries(
+      Object.entries(errors).filter(([field]) => field !== fieldName),
+    ));
   }
 
   clear(): void {

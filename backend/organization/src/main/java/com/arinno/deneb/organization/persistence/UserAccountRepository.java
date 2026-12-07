@@ -2,6 +2,7 @@ package com.arinno.deneb.organization.persistence;
 
 import com.arinno.deneb.organization.domain.UserAccount;
 import java.util.Optional;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -23,6 +24,10 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
 
     @EntityGraph(attributePaths = "roles")
     Optional<UserAccount> findByIdAndCompanyIdAndEnabledTrue(Long id, Long companyId);
+
+    Optional<UserAccount> findByIdAndCompanyId(Long id, Long companyId);
+
+    List<UserAccount> findAllByCompanyIdAndEnabledTrueOrderByFirstNameAscLastNameAscIdAsc(Long companyId);
 
     Page<UserAccount> findAllByCompanyIdAndEnabledTrue(Long companyId, Pageable pageable);
 

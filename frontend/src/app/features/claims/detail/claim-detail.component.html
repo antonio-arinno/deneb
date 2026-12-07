@@ -1,0 +1,315 @@
+@if (loading()) {
+  <mat-card class="page-card"><mat-card-content><p role="status">Cargando expediente…</p></mat-card-content></mat-card>
+} @else if (error() && !claim()) {
+  <mat-card class="page-card"><mat-card-content>
+    <p class="form-error" role="alert">{{ error() }}</p>
+    <button mat-button type="button" (click)="retry()">Reintentar</button>
+    <a mat-button routerLink="/claims">← Volver a expedientes</a>
+  </mat-card-content></mat-card>
+} @else if (claim(); as item) {
+  <mat-card class="page-card claim-detail">
+    <mat-card-header>
+      <mat-card-title>Expediente {{ item.externalNumber }}</mat-card-title>
+      <mat-card-subtitle>{{ item.contractName }} · {{ item.statusLabel }}</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="detail-toolbar">
+        <a mat-button routerLink="/claims">← Volver a expedientes</a>
+        <button mat-flat-button color="primary" type="submit" form="claim-details-form" [disabled]="saving()">
+          {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
+        </button>
+      </div>
+      @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+
+      <form id="claim-details-form" #detailsForm="ngForm" (ngSubmit)="save()">
+        <mat-tab-group class="claim-tabs" [selectedIndex]="selectedTabIndex()" [preserveContent]="true" animationDuration="0ms"
+          aria-label="Secciones del expediente">
+          <mat-tab label="Datos">
+            <section class="tab-content" aria-label="Datos del expediente">
+              <h2>Datos del expediente</h2>
+              <div class="field-grid">
+                <label>Contacto de la aseguradora
+                  <input name="insurerContact" [(ngModel)]="draft.insurerContact"
+                    [attr.aria-invalid]="fieldError('insurerContact') ? 'true' : null"
+                    (ngModelChange)="clearFieldError('insurerContact')">
+                  @if (fieldError('insurerContact'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                </label>
+                <label>Tramitador
+                  <select name="handlerUserId" [(ngModel)]="draft.handlerUserId"
+                    [attr.aria-invalid]="fieldError('handlerUserId') ? 'true' : null"
+                    (ngModelChange)="clearFieldError('handlerUserId')">
+                    <option [ngValue]="null">Sin asignar</option>
+                    @if (currentHandlerIsInactive() && item.handlerUserId !== null) {
+                      <option [ngValue]="item.handlerUserId">{{ item.handlerName }} (inactivo)</option>
+                    }
+                    @for (handler of handlers(); track handler.id) {
+                      <option [ngValue]="handler.id">{{ handler.displayName }}</option>
+                    }
+                  </select>
+                  @if (fieldError('handlerUserId'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                </label>
+                <label>Asegurado
+                  <input name="insuredName" [(ngModel)]="draft.insuredName"
+                    [attr.aria-invalid]="fieldError('insuredName') ? 'true' : null"
+                    (ngModelChange)="clearFieldError('insuredName')">
+                  @if (fieldError('insuredName'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                </label>
+                <label>Datos de contacto del asegurado
+                  <textarea name="insuredDetails" rows="2" [(ngModel)]="draft.insuredDetails"
+                    [attr.aria-invalid]="fieldError('insuredDetails') ? 'true' : null"
+                    (ngModelChange)="clearFieldError('insuredDetails')"></textarea>
+                  @if (fieldError('insuredDetails'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                </label>
+                <label>Descripción del siniestro
+                  <textarea name="incidentDescription" rows="3" [(ngModel)]="draft.incidentDescription"
+                    [attr.aria-invalid]="fieldError('incidentDescription') ? 'true' : null"
+                    (ngModelChange)="clearFieldError('incidentDescription')"></textarea>
+                  @if (fieldError('incidentDescription'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                </label>
+                <label>Descripción de daños
+                  <textarea name="damageDescription" rows="3" [(ngModel)]="draft.damageDescription"
+                    [attr.aria-invalid]="fieldError('damageDescription') ? 'true' : null"
+                    (ngModelChange)="clearFieldError('damageDescription')"></textarea>
+                  @if (fieldError('damageDescription'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                </label>
+              </div>
+              <section class="team-assignment" aria-labelledby="team-assignment-title">
+                <h3 id="team-assignment-title">Configuración del equipo</h3>
+                <p>Asigna uno o más usuarios para tramitar este expediente.</p>
+                <div class="team-lists">
+                  <div class="team-list">
+                    <h4>Usuarios</h4>
+                    <ul>
+                      @for (user of availableUsers(); track user.id) {
+                        <li>
+                          <span>{{ user.displayName }}</span>
+                          <button type="button" (click)="addContributor(user.id)" [disabled]="saving()"
+                            [attr.aria-label]="'Añadir a ' + user.displayName + ' como contribuidor'">
+                            Añadir
+                          </button>
+                        </li>
+                      } @empty {
+                        <li class="team-empty">No hay más usuarios disponibles.</li>
+                      }
+                    </ul>
+                  </div>
+                  <div class="team-list">
+                    <h4>Contribuidores ({{ contributors().length }})</h4>
+                    <ul>
+                      @for (user of contributors(); track user.id) {
+                        <li>
+                          <span>{{ user.displayName }}{{ user.active ? '' : ' (inactivo)' }}</span>
+                          <button type="button" (click)="removeContributor(user.id)"
+                            [disabled]="saving() || contributors().length <= 1"
+                            [attr.aria-label]="'Quitar a ' + user.displayName + ' del equipo'">
+                            Quitar
+                          </button>
+                        </li>
+                      } @empty {
+                        <li class="team-empty">Debe haber al menos un contribuidor.</li>
+                      }
+                    </ul>
+                  </div>
+                </div>
+              </section>
+              <h3>Fechas</h3>
+              <div class="field-grid dates">
+                <label>Entrada
+                  <input name="entryDate" type="date" [(ngModel)]="draft.entryDate"
+                    [attr.aria-invalid]="fieldError('entryDate') ? 'true' : null"
+                    (ngModelChange)="clearFieldError('entryDate')">
+                  @if (fieldError('entryDate'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                </label>
+                <label>Ocurrencia
+                  <input name="occurrenceDate" type="date" [(ngModel)]="draft.occurrenceDate"
+                    [attr.aria-invalid]="fieldError('occurrenceDate') ? 'true' : null"
+                    (ngModelChange)="clearFieldError('occurrenceDate')">
+                  @if (fieldError('occurrenceDate'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                </label>
+                <label>Prescripción
+                  <input name="prescriptionDate" type="date" [(ngModel)]="draft.prescriptionDate"
+                    [attr.aria-invalid]="fieldError('prescriptionDate') ? 'true' : null"
+                    (ngModelChange)="clearFieldError('prescriptionDate')">
+                  @if (fieldError('prescriptionDate'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                </label>
+                <label>Terminación
+                  <input name="terminationDate" type="date" [(ngModel)]="draft.terminationDate"
+                    [attr.aria-invalid]="fieldError('terminationDate') ? 'true' : null"
+                    (ngModelChange)="clearFieldError('terminationDate')">
+                  @if (fieldError('terminationDate'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                </label>
+                <label>Próximo avance
+                  <input name="nextAdvanceDate" type="date" [(ngModel)]="draft.nextAdvanceDate"
+                    [attr.aria-invalid]="fieldError('nextAdvanceDate') ? 'true' : null"
+                    (ngModelChange)="clearFieldError('nextAdvanceDate')">
+                  @if (fieldError('nextAdvanceDate'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                </label>
+                <label>Fecha límite
+                  <input name="deadlineDate" type="date" [(ngModel)]="draft.deadlineDate"
+                    [attr.aria-invalid]="fieldError('deadlineDate') ? 'true' : null"
+                    (ngModelChange)="clearFieldError('deadlineDate')">
+                  @if (fieldError('deadlineDate'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                </label>
+              </div>
+              <h3>Clasificación</h3>
+              <div class="field-grid">
+                @if (dimensions().policyBranches.length > 0) {
+                  <label>Ramo de póliza
+                    <select name="policyBranchId" [(ngModel)]="draft.policyBranchId"
+                      [attr.aria-invalid]="fieldError('policyBranchId') ? 'true' : null"
+                      (ngModelChange)="clearFieldError('policyBranchId')">
+                      <option [ngValue]="null">Sin especificar</option>
+                      @for (option of dimensions().policyBranches; track option.id) {
+                        <option [ngValue]="option.id">{{ option.label }}</option>
+                      }
+                    </select>
+                    @if (fieldError('policyBranchId'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                  </label>
+                }
+                @if (dimensions().incidentTypes.length > 0) {
+                  <label>Tipo de siniestro
+                    <select name="incidentTypeId" [(ngModel)]="draft.incidentTypeId"
+                      [attr.aria-invalid]="fieldError('incidentTypeId') ? 'true' : null"
+                      (ngModelChange)="clearFieldError('incidentTypeId')">
+                      <option [ngValue]="null">Sin especificar</option>
+                      @for (option of dimensions().incidentTypes; track option.id) {
+                        <option [ngValue]="option.id">{{ option.label }}</option>
+                      }
+                    </select>
+                    @if (fieldError('incidentTypeId'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                  </label>
+                }
+                @if (dimensions().incidentCauses.length > 0) {
+                  <label>Causa del siniestro
+                    <select name="incidentCauseId" [(ngModel)]="draft.incidentCauseId"
+                      [attr.aria-invalid]="fieldError('incidentCauseId') ? 'true' : null"
+                      (ngModelChange)="clearFieldError('incidentCauseId')">
+                      <option [ngValue]="null">Sin especificar</option>
+                      @for (option of dimensions().incidentCauses; track option.id) {
+                        <option [ngValue]="option.id">{{ option.label }}</option>
+                      }
+                    </select>
+                    @if (fieldError('incidentCauseId'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                  </label>
+                }
+                @if (dimensions().guarantees.length > 0) {
+                  <label>Garantía
+                    <select name="guaranteeId" [(ngModel)]="draft.guaranteeId"
+                      [attr.aria-invalid]="fieldError('guaranteeId') ? 'true' : null"
+                      (ngModelChange)="clearFieldError('guaranteeId')">
+                      <option [ngValue]="null">Sin especificar</option>
+                      @for (option of dimensions().guarantees; track option.id) {
+                        <option [ngValue]="option.id">{{ option.label }}</option>
+                      }
+                    </select>
+                    @if (fieldError('guaranteeId'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                  </label>
+                }
+                <label>Referencia
+                  <input name="reference" maxlength="100" [(ngModel)]="draft.reference"
+                    [attr.aria-invalid]="fieldError('reference') ? 'true' : null"
+                    (ngModelChange)="clearFieldError('reference')">
+                  @if (fieldError('reference'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                </label>
+                <label>Observaciones
+                  <textarea name="observations" rows="2" [(ngModel)]="draft.observations"
+                    [attr.aria-invalid]="fieldError('observations') ? 'true' : null"
+                    (ngModelChange)="clearFieldError('observations')"></textarea>
+                  @if (fieldError('observations'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                </label>
+              </div>
+            </section>
+          </mat-tab>
+
+          <mat-tab label="Tercero / Causante">
+            <section class="tab-content" aria-label="Datos del tercero responsable">
+              <h2>Tercero responsable</h2>
+              <div class="field-grid">
+                <label>Nombre
+                  <input name="responsibleName" [(ngModel)]="draft.responsibleName"
+                    [attr.aria-invalid]="fieldError('responsibleName') ? 'true' : null"
+                    (ngModelChange)="clearFieldError('responsibleName')">
+                  @if (fieldError('responsibleName'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                </label>
+                <label>Datos de contacto
+                  <textarea name="responsibleDetails" rows="4" [(ngModel)]="draft.responsibleDetails"
+                    [attr.aria-invalid]="fieldError('responsibleDetails') ? 'true' : null"
+                    (ngModelChange)="clearFieldError('responsibleDetails')"></textarea>
+                  @if (fieldError('responsibleDetails'); as message) { <span class="form-error" role="alert">{{ message }}</span> }
+                </label>
+              </div>
+            </section>
+          </mat-tab>
+
+          <mat-tab label="Estado">
+            <section class="tab-content" aria-label="Estado del expediente">
+              <h2>Estado</h2>
+              <div class="inline-form">
+                <label>Estado actual
+                  <select name="currentStatus" [(ngModel)]="selectedStatusId">
+                    @for (status of statuses(); track status.id) {
+                      <option [ngValue]="status.id">{{ status.label }}</option>
+                    }
+                  </select>
+                </label>
+                <button mat-flat-button color="primary" type="button" (click)="changeStatus()"
+                  [disabled]="saving() || selectedStatusId === item.statusId">
+                  Actualizar estado
+                </button>
+              </div>
+            </section>
+          </mat-tab>
+
+          <mat-tab label="Evolutivo">
+            <section class="tab-content" aria-label="Evolutivo del expediente">
+              <h2>Evolutivo</h2>
+              <div class="inline-form">
+                <label class="grow">Nueva nota
+                  <textarea name="noteText" rows="2" [(ngModel)]="noteText"></textarea>
+                </label>
+                <button mat-flat-button color="primary" type="button" (click)="addNote()"
+                  [disabled]="saving() || !noteText.trim()">Añadir nota</button>
+              </div>
+              <ul class="timeline">
+                @for (entry of evolutiveEntries(); track entry.id) {
+                  <li>
+                    <time>{{ entry.createdAt.replace('T', ' ') }} UTC</time>
+                    @if (entry.kind === 'STATUS_CHANGE') {
+                      <strong class="status-change">Estado: {{ entry.previousStatusLabel }} → {{ entry.newStatusLabel }}</strong>
+                    } @else {
+                      <p>{{ entry.text }}</p>
+                    }
+                } @empty {
+                  <li class="empty-timeline">Todavía no hay notas ni cambios de estado.</li>
+                }
+              </ul>
+            </section>
+          </mat-tab>
+
+          <mat-tab label="Agenda">
+            <section class="tab-content" aria-label="Agenda del expediente">
+              <h2>Agenda</h2>
+              <div class="agenda-form">
+                <label>Fecha<input name="agendaDate" type="date" [(ngModel)]="agendaDate"></label>
+                <label>Código<input name="agendaCode" maxlength="40" [(ngModel)]="agendaCode"></label>
+                <label class="grow">Acción<input name="agendaText" [(ngModel)]="agendaText"></label>
+                <button mat-flat-button color="primary" type="button" (click)="addAgenda()"
+                  [disabled]="saving() || !agendaDate || !agendaText.trim()">Programar</button>
+              </div>
+              <ul class="timeline">
+                @for (entry of agendaEntries(); track entry.id) {
+                  <li>
+                    <time>{{ entry.scheduledDate }} · {{ entry.code || 'Acción' }}</time>
+                    <p>{{ entry.text }}</p>
+                  </li>
+                } @empty {
+                  <li class="empty-timeline">No hay acciones de agenda para mostrar.</li>
+                }
+              </ul>
+            </section>
+          </mat-tab>
+        </mat-tab-group>
+      </form>
+    </mat-card-content>
+  </mat-card>
+}

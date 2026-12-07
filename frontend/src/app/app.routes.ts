@@ -31,6 +31,16 @@ export const routes: Routes = [
         loadChildren: () => import('@features/users/users.routes').then(m => m.usersRoutes),
       },
       {
+        path: 'contracts',
+        canActivate: [adminGuard],
+        canActivateChild: [adminGuard],
+        loadChildren: () => import('@features/contracts/contracts.routes').then(m => m.contractsRoutes),
+      },
+      {
+        path: 'claims',
+        loadChildren: () => import('@features/claims/claims.routes').then(m => m.claimsRoutes),
+      },
+      {
         path: 'profile',
         loadChildren: () => import('@features/profile/profile.routes').then(m => m.profileRoutes),
       },

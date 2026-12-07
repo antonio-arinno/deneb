@@ -1,0 +1,59 @@
+Helvetia - eléctricas:
+Numero de siniestrotica
+Persona contacto Helvetia
+Nat. Suisse referencia
+Tramitado por
+
+Datos:
+Nombre de asegurado (todos los datos)
+Descripción del siniestro
+Descripción de daños
+Concepto e importe de reparaciones solicitadas?
+Importe a cobrar
+Importe ofertado
+Importe recobrado
+Fecha entrada
+Fecha ocurrencia
+Fecha prescripción
+Fecha terminación
+Fecha próximo avance
+
+Tercero (responsable):
+Nombre de responsable (todos los datos)
+
+Evolutivo
+fecha
+evento o información
+
+Estado:
+Iniciadas gestiones
+Acepta culpa
+Pendiente respuesta causante
+Pendiente 
+	Doc. Inf.
+	Recibos de recobro
+	Pendiente cierre - fecha
+Pendiente pase judicial
+	Fecha petición
+Pendiente recepción pago
+	Fecha RE. Recobro / minuta
+Gastos asociados???
+Terminado
+	Cobrado 100%
+	Cobrado menos
+	Fallido
+	Acción judicial
+	Otros
+	Improcedente
+		Tormenta
+		cuantia
+		no reclamable
+		prescrito	
+		sin datos
+
+Agenda:
+Fecha
+siniestro
+código
+accion
+

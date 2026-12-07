@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { FormStateService } from '@core/ui/form-state.service';
 
 describe('FormStateService', () => {
-  it('keeps each form independent and only notifies for the current request', () => {
+  it('keeps errors local and only notifies for successful current requests', () => {
     const open = vi.fn();
     TestBed.configureTestingModule({
       providers: [{ provide: MatSnackBar, useValue: { open } }],
@@ -22,19 +22,16 @@ describe('FormStateService', () => {
     login.fail(current, 'Usuario no disponible.', { username: 'Ya existe.' });
     expect(login.error()).toBe('Usuario no disponible.');
     expect(login.fieldErrors()).toEqual({ username: 'Ya existe.' });
+    login.clearFieldError('username');
+    expect(login.fieldErrors()).toEqual({});
+    expect(login.error()).toBe('Usuario no disponible.');
     expect(registration.error()).toBe('');
     expect(registration.pending()).toBe(false);
-    expect(open).toHaveBeenCalledOnce();
-    expect(open).toHaveBeenCalledWith('Usuario no disponible.', 'Cerrar', {
-      duration: 5000,
-      horizontalPosition: 'center',
-      verticalPosition: 'bottom',
-      panelClass: ['app-snackbar-error'],
-    });
+    expect(open).not.toHaveBeenCalled();
 
     const registrationRequest = registration.start();
     registration.succeed(registrationRequest, 'Registro completado.');
-    expect(open).toHaveBeenCalledTimes(2);
+    expect(open).toHaveBeenCalledOnce();
     expect(open).toHaveBeenLastCalledWith('Registro completado.', 'Cerrar', {
       duration: 3500,
       horizontalPosition: 'center',

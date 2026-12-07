@@ -25,5 +25,5 @@
     }
   </div>
   @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
-  <div class="form-actions"><button mat-flat-button type="submit" [disabled]="form.invalid || pending()">{{ pending() ? 'Guardando…' : 'Guardar' }}</button></div>
+  <div class="form-actions"><button mat-flat-button type="submit" [disabled]="pending()">{{ pending() ? 'Guardando…' : 'Guardar' }}</button></div>
 </form>

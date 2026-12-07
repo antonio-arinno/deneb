@@ -1,0 +1,71 @@
+Murimar seguros:
+Numero de siniestrotica
+Persona contacto murimar
+
+
+Datos:
+Nombre de asegurado (todos los datos)
+
+tipo siniestro
+causa siniestro
+ramo póliza
+garantía
+Fecha entrada
+Fecha ocurrencia
+Fecha prescripción
+Fecha terminación
+Fecha próximo avance
+pasado a via judicial - fecha
+
+
+
+Tercero (responsable):
+Nombre de responsable (todos los datos)
+
+costes:
+concepto - importe a reclamar (varios)
+total
+a reclamar
+recobro
+estado
+
+
+
+Evolutivo
+fecha
+evento o información
+
+Estado:
+Localizando referencias
+pendiente respuesta causante
+	cias eléctricas
+pte doc / info murimar
+pte murimar acepte oferta
+pte respuesta compañía contraria
+aceptan responsabilidad
+pte pago
+	causante
+	pagado a plazos
+terminado
+	recobro
+	fallido
+		identificación insuficiente
+		falta de pruebas
+		gestión no rentable
+		otros
+	pasa acción judicial
+	caso improcedente
+		convenio
+		murimar vs murimar
+		prescrito
+		culpa aseg
+		otros
+pagado - factura - comentario facturacion
+
+
+Agenda
+Fecha
+siniestro
+código
+accion
+

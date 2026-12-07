@@ -38,6 +38,12 @@
           <a mat-list-item routerLink="/home" routerLinkActive="active" ariaCurrentWhenActive="page"
             (click)="closeMobileNavigation()"><mat-icon matListItemIcon>home</mat-icon>Inicio</a>
           @if (administrator) {
+            <a mat-list-item routerLink="/contracts" routerLinkActive="active" ariaCurrentWhenActive="page"
+              (click)="closeMobileNavigation()"><mat-icon matListItemIcon>business</mat-icon>Contratos</a>
+          }
+          <a mat-list-item routerLink="/claims" routerLinkActive="active" ariaCurrentWhenActive="page"
+            (click)="closeMobileNavigation()"><mat-icon matListItemIcon>folder_open</mat-icon>Expedientes</a>
+          @if (administrator) {
             <a mat-list-item routerLink="/users" routerLinkActive="active" ariaCurrentWhenActive="page"
               (click)="closeMobileNavigation()"><mat-icon matListItemIcon>group</mat-icon>Usuarios</a>
           }

@@ -1,0 +1,30 @@
+.claim-list { max-width: 1280px; margin: 0 auto; }
+.list-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 20px 0 8px; }
+.search-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; min-width: 0; }
+.search-filters mat-form-field { width: 100%; min-width: 0; }
+.search-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.contract-groups { display: block; margin-top: 12px; }
+mat-expansion-panel { margin-bottom: 10px; }
+.contract-count { white-space: nowrap; font-weight: 600; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; }
+.mat-mdc-row { cursor: pointer; }
+.mat-mdc-row:hover, .mat-mdc-row:focus-visible {
+  background-color: color-mix(in srgb, var(--app-secondary) 8%, transparent);
+}
+.mat-mdc-row:focus-visible { outline: 2px solid var(--app-primary); outline-offset: -2px; }
+.mat-mdc-row[aria-disabled="true"] { cursor: wait; }
+.status-chip { display: inline-block; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--app-secondary) 10%, white); }
+.state-message { padding: 20px 8px; color: var(--app-muted); }
+.state-message.error { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--app-error, #b42318); }
+@media (max-width: 980px) {
+  .list-actions { grid-template-columns: minmax(0, 1fr); }
+  .search-buttons { justify-content: flex-end; }
+}
+@media (max-width: 680px) {
+  .search-filters { grid-template-columns: minmax(0, 1fr); }
+  .search-buttons { justify-content: flex-start; }
+  mat-expansion-panel-header { min-height: 64px; }
+  .table-wrap { margin: 0 -8px; }
+  table { min-width: 620px; }
+}

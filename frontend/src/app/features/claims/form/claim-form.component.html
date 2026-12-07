@@ -1,0 +1,270 @@
+<mat-card class="page-card claim-form">
+  <mat-card-header>
+    <mat-card-title>Nuevo expediente</mat-card-title>
+    <mat-card-subtitle>Introduce los datos conocidos; podrás completarlos más adelante.</mat-card-subtitle>
+  </mat-card-header>
+  <mat-card-content>
+    <form #claimForm="ngForm" (ngSubmit)="submit(claimForm.valid === true, claimForm)">
+      <mat-tab-group class="claim-create-tabs" [selectedIndex]="selectedTabIndex()" [preserveContent]="true" animationDuration="0ms"
+        (selectedTabChange)="onTabChange($event.index)"
+        aria-label="Secciones del nuevo expediente">
+        <mat-tab label="Datos">
+      <section>
+        <h2>Identificación y tramitación</h2>
+        <div class="field-grid">
+          <label>Contrato
+            <select name="contractId" required [ngModel]="draft.contractId"
+              (ngModelChange)="selectContract($event); clearFieldError('contractId')"
+              [attr.aria-invalid]="fieldError('contractId') ? 'true' : null">
+              <option [ngValue]="null">Selecciona un contrato</option>
+              @for (contract of contracts(); track contract.id) {
+                <option [ngValue]="contract.id">{{ contract.name }}</option>
+              }
+            </select>
+            @if (fieldError('contractId'); as fieldErrorText) {
+              <span class="form-error" role="alert">{{ fieldErrorText }}</span>
+            } @else if (claimForm.controls['contractId']?.touched && claimForm.controls['contractId']?.invalid) {
+              <span class="form-error" role="alert">Selecciona un contrato.</span>
+            }
+          </label>
+          <label>Número de siniestro / expediente
+            <input name="externalNumber" required maxlength="100" [(ngModel)]="draft.externalNumber"
+              [attr.aria-invalid]="fieldError('externalNumber') || (claimForm.controls['externalNumber']?.touched && claimForm.controls['externalNumber']?.invalid) ? 'true' : null"
+              [attr.aria-describedby]="fieldError('externalNumber') ? 'external-number-error' : null"
+              (ngModelChange)="clearFieldError('externalNumber')">
+            @if (fieldError('externalNumber'); as fieldErrorText) {
+              <span class="form-error" id="external-number-error" role="alert">{{ fieldErrorText }}</span>
+            } @else if (claimForm.controls['externalNumber']?.touched && claimForm.controls['externalNumber']?.invalid) {
+              <span class="form-error" id="external-number-error" role="alert">El número es obligatorio.</span>
+            }
+          </label>
+          <label>Persona de contacto de la aseguradora
+            <input name="insurerContact" maxlength="160" [(ngModel)]="draft.insurerContact"
+              [attr.aria-invalid]="fieldError('insurerContact') ? 'true' : null"
+              (ngModelChange)="clearFieldError('insurerContact')">
+            @if (fieldError('insurerContact'); as fieldErrorText) {
+              <span class="form-error" role="alert">{{ fieldErrorText }}</span>
+            }
+          </label>
+          <label>Tramitador
+            <select name="handlerUserId" [(ngModel)]="draft.handlerUserId"
+              [attr.aria-invalid]="fieldError('handlerUserId') ? 'true' : null"
+              (ngModelChange)="clearFieldError('handlerUserId')">
+              <option [ngValue]="null">Sin asignar</option>
+              @for (handler of handlers(); track handler.id) {
+                <option [ngValue]="handler.id">{{ handler.displayName }}</option>
+              }
+            </select>
+            @if (fieldError('handlerUserId'); as fieldErrorText) {
+              <span class="form-error" role="alert">{{ fieldErrorText }}</span>
+            }
+          </label>
+          <label>Estado inicial
+            <select name="statusId" required [(ngModel)]="draft.statusId" [disabled]="!statuses().length"
+              [attr.aria-invalid]="fieldError('statusId') ? 'true' : null"
+              (ngModelChange)="clearFieldError('statusId')">
+              <option [ngValue]="null">Selecciona un estado</option>
+              @for (status of statuses(); track status.id) {
+                <option [ngValue]="status.id">{{ status.label }}</option>
+              }
+            </select>
+            @if (fieldError('statusId'); as fieldErrorText) {
+              <span class="form-error" role="alert">{{ fieldErrorText }}</span>
+            }
+          </label>
+        </div>
+      </section>
+
+      <section>
+        <h2>Asegurado y siniestro</h2>
+        <div class="field-grid">
+          <label>Asegurado
+            <input name="insuredName" maxlength="200" [(ngModel)]="draft.insuredName"
+              [attr.aria-invalid]="fieldError('insuredName') ? 'true' : null"
+              (ngModelChange)="clearFieldError('insuredName')">
+            @if (fieldError('insuredName'); as fieldErrorText) {
+              <span class="form-error" role="alert">{{ fieldErrorText }}</span>
+            }
+          </label>
+          <label class="wide">Datos de contacto del asegurado
+            <textarea name="insuredDetails" rows="2" [(ngModel)]="draft.insuredDetails"
+              [attr.aria-invalid]="fieldError('insuredDetails') ? 'true' : null"
+              (ngModelChange)="clearFieldError('insuredDetails')"></textarea>
+            @if (fieldError('insuredDetails'); as fieldErrorText) {
+              <span class="form-error" role="alert">{{ fieldErrorText }}</span>
+            }
+          </label>
+          <label>Descripción del siniestro
+            <textarea name="incidentDescription" rows="3" [(ngModel)]="draft.incidentDescription"
+              [attr.aria-invalid]="fieldError('incidentDescription') ? 'true' : null"
+              (ngModelChange)="clearFieldError('incidentDescription')"></textarea>
+            @if (fieldError('incidentDescription'); as fieldErrorText) {
+              <span class="form-error" role="alert">{{ fieldErrorText }}</span>
+            }
+          </label>
+          <label>Descripción de daños
+            <textarea name="damageDescription" rows="3" [(ngModel)]="draft.damageDescription"
+              [attr.aria-invalid]="fieldError('damageDescription') ? 'true' : null"
+              (ngModelChange)="clearFieldError('damageDescription')"></textarea>
+            @if (fieldError('damageDescription'); as fieldErrorText) {
+              <span class="form-error" role="alert">{{ fieldErrorText }}</span>
+            }
+          </label>
+        </div>
+      </section>
+
+      <section>
+        <h2>Fechas</h2>
+        <div class="field-grid dates">
+          <label>Fecha de entrada
+            <input name="entryDate" type="date" [(ngModel)]="draft.entryDate"
+              [attr.aria-invalid]="fieldError('entryDate') ? 'true' : null" (ngModelChange)="clearFieldError('entryDate')">
+            @if (fieldError('entryDate'); as fieldErrorText) { <span class="form-error" role="alert">{{ fieldErrorText }}</span> }
+          </label>
+          <label>Fecha de ocurrencia
+            <input name="occurrenceDate" type="date" [(ngModel)]="draft.occurrenceDate"
+              [attr.aria-invalid]="fieldError('occurrenceDate') ? 'true' : null" (ngModelChange)="clearFieldError('occurrenceDate')">
+            @if (fieldError('occurrenceDate'); as fieldErrorText) { <span class="form-error" role="alert">{{ fieldErrorText }}</span> }
+          </label>
+          <label>Fecha de prescripción
+            <input name="prescriptionDate" type="date" [(ngModel)]="draft.prescriptionDate"
+              [attr.aria-invalid]="fieldError('prescriptionDate') ? 'true' : null" (ngModelChange)="clearFieldError('prescriptionDate')">
+            @if (fieldError('prescriptionDate'); as fieldErrorText) { <span class="form-error" role="alert">{{ fieldErrorText }}</span> }
+          </label>
+          <label>Fecha de terminación
+            <input name="terminationDate" type="date" [(ngModel)]="draft.terminationDate"
+              [attr.aria-invalid]="fieldError('terminationDate') ? 'true' : null" (ngModelChange)="clearFieldError('terminationDate')">
+            @if (fieldError('terminationDate'); as fieldErrorText) { <span class="form-error" role="alert">{{ fieldErrorText }}</span> }
+          </label>
+          <label>Próximo avance
+            <input name="nextAdvanceDate" type="date" [(ngModel)]="draft.nextAdvanceDate"
+              [attr.aria-invalid]="fieldError('nextAdvanceDate') ? 'true' : null" (ngModelChange)="clearFieldError('nextAdvanceDate')">
+            @if (fieldError('nextAdvanceDate'); as fieldErrorText) { <span class="form-error" role="alert">{{ fieldErrorText }}</span> }
+          </label>
+          <label>Fecha límite
+            <input name="deadlineDate" type="date" [(ngModel)]="draft.deadlineDate"
+              [attr.aria-invalid]="fieldError('deadlineDate') ? 'true' : null" (ngModelChange)="clearFieldError('deadlineDate')">
+            @if (fieldError('deadlineDate'); as fieldErrorText) { <span class="form-error" role="alert">{{ fieldErrorText }}</span> }
+          </label>
+        </div>
+      </section>
+
+      <section>
+        <h2>Clasificación</h2>
+        <div class="field-grid">
+          @if (dimensions().policyBranches.length > 0) {
+            <label>Ramo de póliza
+              <select name="policyBranchId" [(ngModel)]="draft.policyBranchId"
+                [attr.aria-invalid]="fieldError('policyBranchId') ? 'true' : null"
+                (ngModelChange)="clearFieldError('policyBranchId')">
+                <option [ngValue]="null">Sin especificar</option>
+                @for (option of dimensions().policyBranches; track option.id) {
+                  <option [ngValue]="option.id">{{ option.label }}</option>
+                }
+              </select>
+              @if (fieldError('policyBranchId'); as fieldErrorText) {
+                <span class="form-error" role="alert">{{ fieldErrorText }}</span>
+              }
+            </label>
+          }
+          @if (dimensions().incidentTypes.length > 0) {
+            <label>Tipo de siniestro
+              <select name="incidentTypeId" [(ngModel)]="draft.incidentTypeId"
+                [attr.aria-invalid]="fieldError('incidentTypeId') ? 'true' : null"
+                (ngModelChange)="clearFieldError('incidentTypeId')">
+                <option [ngValue]="null">Sin especificar</option>
+                @for (option of dimensions().incidentTypes; track option.id) {
+                  <option [ngValue]="option.id">{{ option.label }}</option>
+                }
+              </select>
+              @if (fieldError('incidentTypeId'); as fieldErrorText) {
+                <span class="form-error" role="alert">{{ fieldErrorText }}</span>
+              }
+            </label>
+          }
+          @if (dimensions().incidentCauses.length > 0) {
+            <label>Causa del siniestro
+              <select name="incidentCauseId" [(ngModel)]="draft.incidentCauseId"
+                [attr.aria-invalid]="fieldError('incidentCauseId') ? 'true' : null"
+                (ngModelChange)="clearFieldError('incidentCauseId')">
+                <option [ngValue]="null">Sin especificar</option>
+                @for (option of dimensions().incidentCauses; track option.id) {
+                  <option [ngValue]="option.id">{{ option.label }}</option>
+                }
+              </select>
+              @if (fieldError('incidentCauseId'); as fieldErrorText) {
+                <span class="form-error" role="alert">{{ fieldErrorText }}</span>
+              }
+            </label>
+          }
+          @if (dimensions().guarantees.length > 0) {
+            <label>Garantía
+              <select name="guaranteeId" [(ngModel)]="draft.guaranteeId"
+                [attr.aria-invalid]="fieldError('guaranteeId') ? 'true' : null"
+                (ngModelChange)="clearFieldError('guaranteeId')">
+                <option [ngValue]="null">Sin especificar</option>
+                @for (option of dimensions().guarantees; track option.id) {
+                  <option [ngValue]="option.id">{{ option.label }}</option>
+                }
+              </select>
+              @if (fieldError('guaranteeId'); as fieldErrorText) {
+                <span class="form-error" role="alert">{{ fieldErrorText }}</span>
+              }
+            </label>
+          }
+          <label>Referencia
+            <input name="reference" maxlength="100" [(ngModel)]="draft.reference"
+              [attr.aria-invalid]="fieldError('reference') ? 'true' : null"
+              (ngModelChange)="clearFieldError('reference')">
+            @if (fieldError('reference'); as fieldErrorText) {
+              <span class="form-error" role="alert">{{ fieldErrorText }}</span>
+            }
+          </label>
+          <label class="wide">Observaciones
+            <textarea name="observations" rows="2" [(ngModel)]="draft.observations"
+              [attr.aria-invalid]="fieldError('observations') ? 'true' : null"
+              (ngModelChange)="clearFieldError('observations')"></textarea>
+            @if (fieldError('observations'); as fieldErrorText) {
+              <span class="form-error" role="alert">{{ fieldErrorText }}</span>
+            }
+          </label>
+        </div>
+      </section>
+        </mat-tab>
+        <mat-tab label="Tercero / Causante">
+          <section>
+            <h2>Tercero responsable</h2>
+            <div class="field-grid">
+              <label>Nombre
+                <input name="responsibleName" maxlength="200" [(ngModel)]="draft.responsibleName"
+                  [attr.aria-invalid]="fieldError('responsibleName') ? 'true' : null"
+                  (ngModelChange)="clearFieldError('responsibleName')">
+                @if (fieldError('responsibleName'); as fieldErrorText) {
+                  <span class="form-error" role="alert">{{ fieldErrorText }}</span>
+                }
+              </label>
+              <label>Datos de contacto
+                <textarea name="responsibleDetails" rows="2" [(ngModel)]="draft.responsibleDetails"
+                  [attr.aria-invalid]="fieldError('responsibleDetails') ? 'true' : null"
+                  (ngModelChange)="clearFieldError('responsibleDetails')"></textarea>
+                @if (fieldError('responsibleDetails'); as fieldErrorText) {
+                  <span class="form-error" role="alert">{{ fieldErrorText }}</span>
+                }
+              </label>
+            </div>
+          </section>
+        </mat-tab>
+      </mat-tab-group>
+
+      @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+      @if (createState.error()) { <p class="form-error" role="alert">{{ createState.error() }}</p> }
+      <div class="form-actions">
+        <a mat-button routerLink="/claims">Cancelar</a>
+        <button mat-flat-button color="primary" type="submit"
+          [disabled]="loading()">
+          {{ loading() ? 'Guardando…' : 'Crear expediente' }}
+        </button>
+      </div>
+    </form>
+  </mat-card-content>
+</mat-card>

@@ -1,0 +1,25 @@
+Funcionalidad de Deneb:
+
+
+Deneb será una aplicación para empresas que se dedican a gestionar siniestros, expedientes de aseguradoras como AXA, ALLIANZ... etc., tareas que las aseguradoras delegan.
+Cada empresa cliente, también llamadas contratos, enviara a nuestra empresa un expediente con todos los datos del siniestro, resolver cada expediente es el concepto de nuestro negocio.
+
+La idea es partir del análisis de una pequeña y poco profesional aplicación en Access que ya existe y desarrollarla con nuestra tecnología.
+
+Yo veo las siguientes tablas:
+Contratos - Aseguradoras (AXA, ALLIANZ... etc.)
+Expedientes.
+
+Relación uno a muchos.
+
+La estructura de los expedientes de un contrato y de otro, pueden ser diferentes, aunque tiene mucho campos en común, también hay peculiaridades entre uno y otro.
+
+Comenzaremos con tres contratos (aseguradoras) de ejemplo.
+
+Helveia Murimar y Occident
+
+Te adjunto "fotos" de las pantallas de dicha aplicación Access.
+
+También te adjunto txt's con los campos que he podida sacar de estas fotos, también he intentado reducir campos en el txt "común", creo que seria un buen punto para partir y luego ya anexionaríamos otras tablas especificicas tipo "plantillas" para especificación de algunas contratos (aseguradoras) particulares.
+
+Proponme algo para comenzar, iremos poco a poco, no tenemos prisa.

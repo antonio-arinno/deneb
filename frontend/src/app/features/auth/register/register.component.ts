@@ -25,8 +25,11 @@ export class RegisterComponent {
         void this.router.navigateByUrl('/home');
       },
       error: (cause: unknown) => {
-        this.formState.fail(requestId,
-          requestErrorMessage(cause, 'No se pudo completar el registro.'), serverFieldErrors(cause));
+        const fieldErrors = serverFieldErrors(cause);
+        const hasVisibleFieldError = ['companyName', 'firstName', 'lastName', 'email', 'username', 'password']
+          .some(field => fieldErrors[field]);
+        this.formState.fail(requestId, hasVisibleFieldError ? ''
+          : requestErrorMessage(cause, 'No se pudo completar el registro.'), fieldErrors);
       },
     });
   }

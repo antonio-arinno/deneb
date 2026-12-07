@@ -10,6 +10,7 @@ import com.arinno.deneb.organization.persistence.CompanyRepository;
 import com.arinno.deneb.organization.persistence.RoleRepository;
 import com.arinno.deneb.organization.persistence.UserAccountRepository;
 import com.arinno.deneb.shared.error.ApiException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,14 +28,17 @@ public class AccountService {
     private final RoleRepository roles;
     private final PasswordEncoder passwordEncoder;
     private final UserAccessEventRepository accessEvents;
+    private final ApplicationEventPublisher events;
 
     public AccountService(CompanyRepository companies, UserAccountRepository users, RoleRepository roles,
-                          PasswordEncoder passwordEncoder, UserAccessEventRepository accessEvents) {
+                          PasswordEncoder passwordEncoder, UserAccessEventRepository accessEvents,
+                          ApplicationEventPublisher events) {
         this.companies = companies;
         this.users = users;
         this.roles = roles;
         this.passwordEncoder = passwordEncoder;
         this.accessEvents = accessEvents;
+        this.events = events;
     }
 
     @Transactional
@@ -42,6 +46,7 @@ public class AccountService {
                                        String firstName, String lastName) {
         ensureIdentityAvailable(username, email);
         Company company = companies.save(new Company(companyName));
+        events.publishEvent(new CompanyRegisteredEvent(company.getId()));
         return users.save(new UserAccount(company, username, email, passwordEncoder.encode(password),
                 firstName, lastName, role("ROLE_ADMIN")));
     }

@@ -68,8 +68,10 @@ export class ProfileComponent {
         this.profileState.succeed(requestId, 'Perfil actualizado.');
       },
       error: (cause: unknown) => {
-        this.profileState.fail(requestId,
-          requestErrorMessage(cause, 'No se pudo actualizar el perfil.'), serverFieldErrors(cause));
+        const fieldErrors = serverFieldErrors(cause);
+        const hasVisibleFieldError = ['firstName', 'lastName', 'email'].some(field => fieldErrors[field]);
+        this.profileState.fail(requestId, hasVisibleFieldError ? ''
+          : requestErrorMessage(cause, 'No se pudo actualizar el perfil.'), fieldErrors);
       },
     });
   }
@@ -84,8 +86,10 @@ export class ProfileComponent {
           this.passwordState.succeed(requestId, 'Contraseña actualizada.');
         },
         error: (cause: unknown) => {
-          this.passwordState.fail(requestId,
-            requestErrorMessage(cause, 'No se pudo cambiar la contraseña.'), serverFieldErrors(cause));
+          const fieldErrors = serverFieldErrors(cause);
+          const hasVisibleFieldError = ['currentPassword', 'newPassword'].some(field => fieldErrors[field]);
+          this.passwordState.fail(requestId, hasVisibleFieldError ? ''
+            : requestErrorMessage(cause, 'No se pudo cambiar la contraseña.'), fieldErrors);
         },
       });
   }

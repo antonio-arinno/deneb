@@ -6,12 +6,14 @@ import { HomeComponent } from './home.component';
 import { WelcomeComponent } from './welcome.component';
 
 describe('home pages', () => {
-  it('offers login from a public welcome page without showing the login form', () => {
+  it('shows the insurance placeholder logo without welcome copy or a login form', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(WelcomeComponent);
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Bienvenido a Deneb');
-    expect(fixture.nativeElement.querySelector('a')?.getAttribute('href')).toBe('/auth/login');
+    const logo: HTMLImageElement | null = fixture.nativeElement.querySelector('.insurance-logo');
+    expect(logo?.getAttribute('src')).toBe('/assets/insurance-protection.svg');
+    expect(logo?.alt).toBe('Símbolo de protección y seguros');
+    expect(fixture.nativeElement.textContent.trim()).toBe('');
     expect(fixture.nativeElement.querySelector('form')).toBeNull();
   });
 

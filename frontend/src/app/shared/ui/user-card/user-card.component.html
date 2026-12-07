@@ -3,6 +3,7 @@
     <mat-card-title>{{ creating() ? 'Nuevo usuario' : (ownProfile() ? 'Mi perfil' : 'Detalle de usuario') }}</mat-card-title>
     <mat-card-subtitle>{{ creating() || ownProfile() ? 'Identidad y acceso' : 'Datos de la cuenta' }}</mat-card-subtitle>
   </mat-card-header>
+  <ng-content select="[card-toolbar]" />
   <mat-card-content>
     @if (loading()) { <mat-progress-bar mode="indeterminate" aria-label="Cargando perfil" /> }
     @if (!loading() && (creating() || user())) {
@@ -18,9 +19,6 @@
               <div><dt>Nombre</dt><dd>{{ user()?.firstName }}</dd></div>
               <div><dt>Apellidos</dt><dd>{{ user()?.lastName }}</dd></div>
               <div><dt>Email</dt><dd>{{ user()?.email }}</dd></div>
-              @if (user(); as current) {
-                <div><dt>Nivel de acceso</dt><dd>{{ levelLabels[current.accessLevel] }}</dd></div>
-              }
             </dl>
           }
         </section>
@@ -32,6 +30,15 @@
             <app-password-form [pending]="passwordPending()" [error]="passwordError()" [fieldErrors]="passwordFieldErrors()"
               (changed)="passwordChanged.emit($event)" />
           }
+          </section>
+        } @else if (!creating()) {
+          <section class="detail-section" aria-label="Acceso">
+            <h2 class="section-title">Acceso</h2>
+            @if (user(); as current) {
+              <dl class="identity-summary access-summary">
+                <div><dt>Nivel de acceso</dt><dd>{{ levelLabels[current.accessLevel] }}</dd></div>
+              </dl>
+            }
           </section>
         }
       </div>

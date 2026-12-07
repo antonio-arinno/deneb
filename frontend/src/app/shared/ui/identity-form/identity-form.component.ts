@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, output } from '@angular/core';
+import { Component, ElementRef, effect, inject, Injector, input, output } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -8,6 +8,7 @@ import { AccessLevel, ACCESS_LEVEL_DESCRIPTIONS } from '@shared/models/access-le
 import { FormValidationService } from '@core/ui/form-validation.service';
 import { IdentityRequest, UserView } from '@shared/models/identity.models';
 import { bcryptByteLimit } from '@shared/validators/password.validators';
+import { focusFormField } from '@shared/ui/focus-form-field';
 
 @Component({
   selector: 'app-identity-form',
@@ -25,6 +26,8 @@ export class IdentityFormComponent {
   readonly saved = output<IdentityRequest>();
   protected readonly validation = inject(FormValidationService);
   protected readonly levelDescriptions = ACCESS_LEVEL_DESCRIPTIONS;
+  private readonly injector = inject(Injector);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
   readonly form = inject(FormBuilder).nonNullable.group({
     username: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9._-]{3,50}$/)]],
     firstName: ['', [Validators.required, Validators.maxLength(80)]],
@@ -50,12 +53,30 @@ export class IdentityFormComponent {
         ? [Validators.required, Validators.minLength(12), bcryptByteLimit] : []);
       password.updateValueAndValidity({ emitEvent: false });
     });
+    effect(() => {
+      const errors = this.fieldErrors();
+      for (const [name, control] of Object.entries(this.form.controls)) {
+        if (errors[name] && !control.hasError('server')) {
+          control.setErrors({ ...control.errors, server: true }, { emitEvent: false });
+        } else if (!errors[name] && control.hasError('server')) {
+          const nextErrors = { ...control.errors };
+          delete nextErrors['server'];
+          control.setErrors(Object.keys(nextErrors).length ? nextErrors : null, { emitEvent: false });
+        }
+      }
+      const field = Object.keys(errors).find(name => errors[name]);
+      if (field) focusFormField(this.injector, this.elementRef.nativeElement, field);
+    });
   }
 
   submit(): void {
     if (this.pending()) return;
     this.form.markAllAsTouched();
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      const field = Object.entries(this.form.controls).find(([, control]) => control.invalid)?.[0];
+      if (field) focusFormField(this.injector, this.elementRef.nativeElement, field);
+      return;
+    }
     const { username, firstName, lastName, email, password, accessLevel } = this.form.getRawValue();
     this.saved.emit(this.creating()
       ? { username, firstName, lastName, email, password,

@@ -35,8 +35,11 @@ export class UserFormComponent {
         void this.router.navigate(['/users', user.id]);
       },
       error: (cause: unknown) => {
-        this.formState.fail(requestId,
-          requestErrorMessage(cause, 'No se pudo crear el usuario.'), serverFieldErrors(cause));
+        const fieldErrors = serverFieldErrors(cause);
+        const hasVisibleFieldError = ['username', 'firstName', 'lastName', 'email', 'password', 'accessLevel']
+          .some(field => fieldErrors[field]);
+        this.formState.fail(requestId, hasVisibleFieldError ? ''
+          : requestErrorMessage(cause, 'No se pudo crear el usuario.'), fieldErrors);
       },
     });
   }

@@ -53,7 +53,7 @@ describe('container form and request state flows', () => {
 
   afterEach(() => http.verify());
 
-  it('keeps login and registration errors local, maps server fields, and reports success once', () => {
+  it('keeps login and registration errors local, maps server fields, and reports success once', async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const login = TestBed.createComponent(LoginComponent);
     login.detectChanges();
@@ -61,7 +61,7 @@ describe('container form and request state flows', () => {
     loginCard.loginRequested.emit({ username: 'flow-user', password: 'Bad-Password1!' });
     http.expectOne('/api/auth/login').flush({}, { status: 401, statusText: 'Unauthorized' });
     expect(login.componentInstance['formState'].error()).toBe('Usuario o contraseña incorrectos.');
-    expect(snackbar.open).toHaveBeenCalledOnce();
+    expect(snackbar.open).not.toHaveBeenCalled();
 
     snackbar.open.mockClear();
     const registration = TestBed.createComponent(RegisterComponent);
@@ -75,10 +75,16 @@ describe('container form and request state flows', () => {
       message: 'El email ya está registrado.',
       fieldErrors: [{ field: 'email', message: 'El email ya está registrado.' }],
     }, { status: 409, statusText: 'Conflict' });
+    registration.detectChanges();
+    await registration.whenStable();
+    registration.detectChanges();
     expect(registration.componentInstance['formState'].fieldErrors()).toEqual({
       email: 'El email ya está registrado.',
     });
-    expect(snackbar.open).toHaveBeenCalledOnce();
+    expect(registration.componentInstance['formState'].error()).toBe('');
+    expect(document.activeElement)
+      .toBe(registration.nativeElement.querySelector('[formControlName="email"]'));
+    expect(snackbar.open).not.toHaveBeenCalled();
 
     snackbar.open.mockClear();
     registrationCard.registrationRequested.emit({
@@ -112,7 +118,7 @@ describe('container form and request state flows', () => {
     expect(navigate).toHaveBeenCalledWith('/home');
   });
 
-  it('creates a user through UserCard and reports the container-owned request state', () => {
+  it('keeps user creation errors local, focuses the field, and reports successful creation globally', async () => {
     const fixture = TestBed.createComponent(UserFormComponent);
     fixture.detectChanges();
     const card = fixture.debugElement.query(By.directive(IdentityFormComponent)).componentInstance as IdentityFormComponent;
@@ -122,13 +128,28 @@ describe('container form and request state flows', () => {
     });
     card.submit();
     expect(fixture.componentInstance['formState'].pending()).toBe(true);
-    http.expectOne('/api/users').flush({ ...profileUser, id: 44, username: 'new-user' });
+    http.expectOne('/api/users').flush({
+      message: 'Ese usuario ya existe.',
+      fieldErrors: [{ field: 'username', message: 'Ese usuario ya existe.' }],
+    }, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.componentInstance['formState'].error()).toBe('');
+    expect(fixture.componentInstance['formState'].fieldErrors()['username']).toBe('Ese usuario ya existe.');
+    expect(fixture.nativeElement.querySelector('mat-error')?.textContent).toContain('Ese usuario ya existe.');
+    expect(document.activeElement).toBe(fixture.nativeElement.querySelector('[formControlName="username"]'));
+    expect(snackbar.open).not.toHaveBeenCalled();
+
+    card.form.controls.username.setValue('new-user-2');
+    card.submit();
+    http.expectOne('/api/users').flush({ ...profileUser, id: 44, username: 'new-user-2' });
     expect(fixture.componentInstance['formState'].pending()).toBe(false);
     expect(snackbar.open).toHaveBeenCalledOnce();
     expect(snackbar.open).toHaveBeenLastCalledWith('Usuario creado correctamente.', 'Cerrar', expect.any(Object));
   });
 
-  it('allows profile and password requests concurrently with isolated success/error feedback', () => {
+  it('allows profile and password requests concurrently with isolated success/error feedback', async () => {
     const auth = TestBed.inject(AuthSession);
     auth.accept({
       accessToken: 'runtime-profile-token', tokenType: 'Bearer', expiresInSeconds: 1800,
@@ -158,10 +179,18 @@ describe('container form and request state flows', () => {
       message: 'La contraseña actual no es correcta.',
       fieldErrors: [{ field: 'currentPassword', message: 'Verifica la contraseña actual.' }],
     }, { status: 400, statusText: 'Bad Request' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(fixture.componentInstance['passwordState'].fieldErrors()).toEqual({
       currentPassword: 'Verifica la contraseña actual.',
     });
-    expect(snackbar.open).toHaveBeenCalledTimes(2);
+    expect(fixture.componentInstance['passwordState'].error()).toBe('');
+    expect(document.activeElement)
+      .toBe(fixture.nativeElement.querySelector('[formControlName="currentPassword"]'));
+    expect(fixture.nativeElement.querySelector('mat-error')?.textContent)
+      .toContain('Verifica la contraseña actual.');
+    expect(snackbar.open).toHaveBeenCalledOnce();
 
     identity.submit();
     http.expectOne('/api/profile').flush({}, { status: 403, statusText: 'Forbidden' });
@@ -169,13 +198,14 @@ describe('container form and request state flows', () => {
       'No tienes permisos para realizar esta operación.',
     );
     expect(auth.token).toBe('runtime-profile-token');
-    expect(snackbar.open).toHaveBeenCalledTimes(3);
+    expect(snackbar.open).toHaveBeenCalledOnce();
 
+    password.form.controls.currentPassword.setValue('Updated-Current-Password1!');
     password.submit();
     http.expectOne('/api/profile/password').flush(null);
     expect(fixture.componentInstance['passwordState'].pending()).toBe(false);
     expect(password.form.controls.currentPassword.value).toBe('');
-    expect(snackbar.open).toHaveBeenCalledTimes(4);
+    expect(snackbar.open).toHaveBeenCalledTimes(2);
   });
 
   it('keeps the profile available when its attendance-history request fails and retries independently', () => {

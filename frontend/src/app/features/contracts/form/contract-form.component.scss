@@ -1,0 +1,31 @@
+.contract-form { max-width: 960px; margin: 0 auto; }
+form { display: grid; gap: 12px; margin-top: 20px; }
+.contract-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.contract-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.contract-tabs { display: block; }
+.tab-content { display: grid; gap: 8px; padding: 18px 0; }
+.contract-general { max-width: 620px; }
+.dimensions, .statuses { display: grid; gap: 8px; }
+.dimensions h2, .statuses h2 { margin: 12px 0 0; font-size: 1.1rem; }
+.dimensions p, .statuses > p { margin: 0 0 8px; color: var(--app-muted); }
+.status-add-existing { display: flex; align-items: end; gap: 12px; }
+.status-add-existing label, .status-fields label { display: grid; gap: 4px; flex: 1; }
+.status-add-existing select, .status-fields input { min-width: 0; padding: 10px; }
+.status-assignment-list { display: grid; gap: 10px; }
+.status-assignment { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--app-border, #d0d5dd); border-radius: 8px; }
+.status-fields { display: grid; grid-template-columns: minmax(0, 1fr) 100px auto; align-items: end; gap: 12px; }
+.status-category { padding-bottom: 10px; color: var(--app-muted); }
+.shared-rename, .initial-status { display: flex; align-items: center; gap: 8px; }
+.status-actions { display: flex; justify-content: space-between; align-items: center; }
+.new-status-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; align-items: start; }
+.new-status-fields button { grid-column: 1 / -1; justify-self: start; }
+@media (max-width: 600px) {
+  .status-add-existing, .status-fields { display: grid; grid-template-columns: 1fr; }
+  .new-status-fields { grid-template-columns: 1fr; }
+  .contract-form { max-width: 100%; }
+  .contract-toolbar { align-items: stretch; }
+  .contract-toolbar-actions { justify-content: flex-start; }
+}
+.form-error { color: var(--app-error, #b42318); }
+
+.form-status { color: var(--app-muted); }

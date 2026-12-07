@@ -41,7 +41,8 @@ describe('lazy feature route contracts', () => {
   });
 
   it('blocks anonymous access to every user screen', async () => {
-    for (const path of ['/home', '/profile', '/users', '/users/new', '/users/7']) {
+    for (const path of ['/home', '/profile', '/users', '/users/new', '/users/7',
+      '/contracts', '/contracts/new', '/contracts/7']) {
       await router.navigateByUrl(path);
       expect(router.url).toBe(`/auth/login?returnUrl=${encodeURIComponent(path)}`);
     }
@@ -54,8 +55,14 @@ describe('lazy feature route contracts', () => {
     expect(router.url).toBe('/users');
     await router.navigateByUrl('/users/new');
     expect(router.url).toBe('/users/new');
+    await router.navigateByUrl('/contracts');
+    expect(router.url).toBe('/contracts');
+    await router.navigateByUrl('/contracts/new');
+    expect(router.url).toBe('/contracts/new');
     session.isAdmin = () => false;
     await router.navigateByUrl('/users/7');
+    expect(router.url).toBe('/home');
+    await router.navigateByUrl('/contracts/7');
     expect(router.url).toBe('/home');
   });
 

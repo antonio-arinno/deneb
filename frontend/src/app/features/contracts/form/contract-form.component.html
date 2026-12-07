@@ -1,0 +1,228 @@
+<mat-card appearance="outlined" class="page-card contract-form">
+  <mat-card-header>
+    <mat-card-title>{{ contractId() === null ? 'Nuevo contrato' : 'Modificar contrato' }}</mat-card-title>
+    <mat-card-subtitle>Configura los datos y opciones del contrato para tu organización</mat-card-subtitle>
+  </mat-card-header>
+  <mat-card-content>
+    <div class="contract-toolbar">
+      <button mat-button type="button" (click)="returnToContracts()">← Volver a contratos</button>
+      @if (!loading()) {
+        <div class="contract-toolbar-actions">
+          @if (contractId() !== null) {
+            <button mat-stroked-button type="button" (click)="viewClaims()">Ver expedientes</button>
+            <button mat-stroked-button type="button" (click)="toggleActive()"
+              [disabled]="saving() || changingActive() || contractActive() === null">
+              @if (changingActive()) {
+                Actualizando estado…
+              } @else {
+                {{ contractActive() ? 'Dar de baja' : 'Reactivar' }}
+              }
+            </button>
+          }
+          <button mat-flat-button type="submit" form="contract-configuration-form"
+            [disabled]="saving() || !configurationLoaded() || !responsiblesLoaded()
+              || templates().length === 0 && contractId() === null">
+            {{ saving() ? 'Guardando…' : (contractId() === null ? 'Crear contrato' : 'Guardar cambios') }}
+          </button>
+        </div>
+      }
+    </div>
+    @if (loading()) {
+      <p class="form-status" role="status">Cargando datos…</p>
+    } @else {
+      @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+      @if (createState.error()) { <p class="form-error" role="alert">{{ createState.error() }}</p> }
+      @if (updateState.error()) { <p class="form-error" role="alert">{{ updateState.error() }}</p> }
+      <form id="contract-configuration-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <mat-tab-group class="contract-tabs" [selectedIndex]="selectedTabIndex()" [preserveContent]="true" animationDuration="0ms"
+          aria-label="Secciones de configuración del contrato">
+          <mat-tab label="General">
+            <section class="tab-content contract-general" aria-label="Datos generales del contrato">
+              <mat-form-field appearance="outline">
+                <mat-label>Código</mat-label>
+                <input matInput formControlName="code" maxlength="30" autocomplete="off" [readonly]="codeLocked()">
+                @if (contractFieldError('code'); as message) {
+                  <mat-error>{{ message }}</mat-error>
+                } @else if (form.controls.code.touched && form.controls.code.hasError('required')) {
+                  <mat-error>El código es obligatorio.</mat-error>
+                } @else if (form.controls.code.touched && form.controls.code.hasError('pattern')) {
+                  <mat-error>Usa letras, números, guiones o guiones bajos.</mat-error>
+                } @else if (form.controls.code.touched && form.controls.code.hasError('maxlength')) {
+                  <mat-error>El código no puede superar 30 caracteres.</mat-error>
+                }
+                @if (codeLocked()) {
+                  <mat-hint>El código de este contrato inicial se mantiene estable.</mat-hint>
+                } @else {
+                  <mat-hint>Identificador único; se guardará en mayúsculas.</mat-hint>
+                }
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Nombre</mat-label>
+                <input matInput formControlName="name" maxlength="100" autocomplete="off">
+                @if (contractFieldError('name'); as message) {
+                  <mat-error>{{ message }}</mat-error>
+                } @else if (form.controls.name.touched && form.controls.name.hasError('required')) {
+                  <mat-error>El nombre es obligatorio.</mat-error>
+                } @else if (form.controls.name.touched && form.controls.name.hasError('maxlength')) {
+                  <mat-error>El nombre no puede superar 100 caracteres.</mat-error>
+                }
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Responsable del contrato</mat-label>
+                <mat-select formControlName="responsibleUserId">
+                  <mat-option [value]="0">Sin asignar</mat-option>
+                  @if (inactiveResponsible(); as responsible) {
+                    <mat-option [value]="responsible.id">{{ responsible.displayName }} (inactivo)</mat-option>
+                  }
+                  @for (user of responsibles(); track user.id) {
+                    <mat-option [value]="user.id">{{ user.displayName }}</mat-option>
+                  }
+                </mat-select>
+                <mat-hint>Solo se muestran usuarios activos de tu organización.</mat-hint>
+                @if (contractFieldError('responsibleUserId'); as message) {
+                  <mat-error>{{ message }}</mat-error>
+                }
+              </mat-form-field>
+              @if (responsiblesError()) {
+                <div class="form-error" role="alert">
+                  <span>{{ responsiblesError() }}</span>
+                  <button mat-button type="button" (click)="loadResponsibles()">Reintentar</button>
+                </div>
+              }
+
+              @if (contractId() === null) {
+                <mat-form-field appearance="outline">
+                  <mat-label>Copiar estados de</mat-label>
+                  <mat-select formControlName="templateContractId">
+                    @for (template of templates(); track template.id) {
+                      <mat-option [value]="template.id">{{ template.name }}</mat-option>
+                    }
+                  </mat-select>
+                  <mat-hint>El nuevo contrato compartirá las opciones de estado del modelo seleccionado.</mat-hint>
+                  @if (contractFieldError('templateContractId'); as message) {
+                    <mat-error>{{ message }}</mat-error>
+                  } @else if (form.controls.templateContractId.touched && templates().length === 0) {
+                    <mat-error>No hay contratos activos para usar como modelo.</mat-error>
+                  }
+                </mat-form-field>
+              }
+            </section>
+          </mat-tab>
+          <mat-tab label="Estados">
+            <section class="tab-content statuses" aria-labelledby="statuses-heading">
+              <h2 id="statuses-heading">Estados del expediente</h2>
+              <p>Asocia estados ya existentes o crea uno específico para este contrato. El estado inicial se asigna al dar de alta expedientes.</p>
+
+              <div class="status-add-existing">
+                <label>Asociar un estado existente
+                  <select [value]="selectedStatusOptionId() ?? ''" (change)="selectStatusToAdd($event)">
+                    <option value="">Selecciona un estado</option>
+                    @for (option of availableStatusOptions(); track option.id) {
+                      <option [value]="option.id">{{ option.label }} · {{ option.category }}</option>
+                    }
+                  </select>
+                </label>
+                <button mat-stroked-button type="button" (click)="addSelectedStatus()"
+                  [disabled]="selectedStatusOptionId() === null || saving()">
+                  Asociar estado
+                </button>
+              </div>
+
+              <div class="status-assignment-list">
+                @for (status of statuses(); track status.key) {
+                  <article class="status-assignment">
+                    <div class="status-fields">
+                      <label>Nombre del estado
+                        <input [value]="status.label" maxlength="120" (input)="updateStatusLabel(status.key, $event)">
+                      </label>
+                      <label>Orden
+                        <input type="number" min="1" [value]="status.sortOrder"
+                          (input)="updateStatusOrder(status.key, $event)">
+                      </label>
+                      <span class="status-category">Categoría: {{ status.category }}</span>
+                    </div>
+                    @if (status.statusOptionId !== null) {
+                      <label class="shared-rename">
+                        <input type="checkbox" [checked]="status.renameShared"
+                          (change)="setSharedRename(status.key, $event)">
+                        Al cambiar el nombre, aplicarlo a todos los contratos que compartan este estado
+                      </label>
+                    }
+                    <div class="status-actions">
+                      <label class="initial-status">
+                        <input type="radio" name="initialStatus" [checked]="status.initial"
+                          (change)="setInitialStatus(status.key)">
+                        Estado inicial
+                      </label>
+                      <button mat-button type="button" (click)="removeStatus(status.key)" [disabled]="saving()">
+                        Quitar del contrato
+                      </button>
+                    </div>
+                  </article>
+                } @empty {
+                  <p class="form-error">Debe asociar al menos un estado.</p>
+                }
+              </div>
+
+              <h3>Crear estado exclusivo para este contrato</h3>
+              <div class="new-status-fields" [formGroup]="newStatusForm">
+                <mat-form-field appearance="outline">
+                  <mat-label>Nombre del estado</mat-label>
+                  <input matInput formControlName="label" maxlength="120">
+                  @if (contractFieldError('label'); as message) {
+                    <mat-error>{{ message }}</mat-error>
+                  } @else if (newStatusForm.controls.label.touched && newStatusForm.controls.label.invalid) {
+                    <mat-error>El nombre es obligatorio (máximo 120 caracteres).</mat-error>
+                  }
+                </mat-form-field>
+                <mat-form-field appearance="outline">
+                  <mat-label>Categoría</mat-label>
+                  <mat-select formControlName="category">
+                    @for (category of statusCategories; track category) {
+                      <mat-option [value]="category">{{ category }}</mat-option>
+                    }
+                  </mat-select>
+                  @if (contractFieldError('category'); as message) {
+                    <mat-error>{{ message }}</mat-error>
+                  }
+                </mat-form-field>
+                <button mat-stroked-button type="button" (click)="addNewStatus()" [disabled]="saving()">
+                  Crear y asociar estado
+                </button>
+              </div>
+            </section>
+          </mat-tab>
+          <mat-tab label="Clasificación">
+            <section class="tab-content dimensions" aria-labelledby="dimensions-heading">
+              <h2 id="dimensions-heading">Dimensiones del contrato</h2>
+              <p>Escribe una opción por línea. Si una opción ya existe en otro contrato de tu organización, se reutilizará.</p>
+              <mat-form-field appearance="outline">
+                <mat-label>Ramos de póliza</mat-label>
+                <textarea matInput formControlName="policyBranches" rows="3"></textarea>
+                @if (contractFieldError('policyBranches'); as message) { <mat-error>{{ message }}</mat-error> }
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Tipos de siniestro</mat-label>
+                <textarea matInput formControlName="incidentTypes" rows="3"></textarea>
+                @if (contractFieldError('incidentTypes'); as message) { <mat-error>{{ message }}</mat-error> }
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Causas del siniestro</mat-label>
+                <textarea matInput formControlName="incidentCauses" rows="3"></textarea>
+                @if (contractFieldError('incidentCauses'); as message) { <mat-error>{{ message }}</mat-error> }
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Garantías</mat-label>
+                <textarea matInput formControlName="guarantees" rows="3"></textarea>
+                @if (contractFieldError('guarantees'); as message) { <mat-error>{{ message }}</mat-error> }
+              </mat-form-field>
+            </section>
+          </mat-tab>
+        </mat-tab-group>
+
+      </form>
+    }
+  </mat-card-content>
+</mat-card>

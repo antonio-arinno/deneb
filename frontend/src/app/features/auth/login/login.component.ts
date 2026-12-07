@@ -28,8 +28,10 @@ export class LoginComponent {
         void this.router.navigateByUrl(returnUrl?.startsWith('/') ? returnUrl : '/home');
       },
       error: (cause: unknown) => {
-        this.formState.fail(requestId,
-          requestErrorMessage(cause, 'Usuario o contraseña incorrectos.'), serverFieldErrors(cause));
+        const fieldErrors = serverFieldErrors(cause);
+        const hasVisibleFieldError = ['username', 'password'].some(field => fieldErrors[field]);
+        this.formState.fail(requestId, hasVisibleFieldError ? ''
+          : requestErrorMessage(cause, 'Usuario o contraseña incorrectos.'), fieldErrors);
       },
     });
   }

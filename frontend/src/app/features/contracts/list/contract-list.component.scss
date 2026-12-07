@@ -1,0 +1,19 @@
+.contract-list { max-width: 1280px; margin: 0 auto; }
+.page-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 24px 8px; }
+.contract-filters { display: flex; gap: 8px; margin: 16px 0; }
+.contract-filters [aria-pressed="true"] { color: var(--app-primary); font-weight: 700; }
+.contract-table-wrap { overflow-x: auto; }
+table { width: 100%; }
+.mat-mdc-row { cursor: pointer; }
+.mat-mdc-row:hover, .mat-mdc-row:focus-visible {
+  background-color: color-mix(in srgb, var(--app-secondary) 8%, transparent);
+}
+.mat-mdc-row:focus-visible { outline: 2px solid var(--app-primary); outline-offset: -2px; }
+.mat-mdc-row[aria-disabled="true"] { cursor: wait; }
+.contract-status, .contract-error { padding: 16px 8px; color: var(--app-muted); }
+.contract-error { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--app-error, #b42318); }
+@media (max-width: 680px) {
+  .page-heading { align-items: flex-start; flex-direction: column; padding: 16px; }
+  .contract-filters { flex-wrap: wrap; }
+  table { min-width: 640px; }
+}

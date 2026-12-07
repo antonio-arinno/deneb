@@ -1,0 +1,41 @@
+.claim-detail { max-width: 1080px; margin: 0 auto; }
+.detail-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 8px 0 16px; }
+.claim-tabs { display: block; }
+.tab-content { min-height: 250px; padding: 18px 8px; }
+h2 { margin: 4px 0 16px; font-size: 1.1rem; }
+h3 { margin: 20px 0 12px; font-size: 1rem; }
+.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+label { display: grid; gap: 6px; min-width: 0; color: var(--app-muted); font-size: .9rem; }
+input, textarea, select { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--app-border); border-radius: 8px; background: white; font: inherit; }
+textarea { resize: vertical; }
+.single-field { max-width: 460px; }
+.team-assignment { margin: 20px 0; padding: 16px; border: 1px solid var(--app-border); border-radius: 10px; }
+.team-assignment > h3 { margin: 0 0 6px; color: var(--app-primary, #2457c5); }
+.team-assignment > p { margin: 0 0 14px; color: var(--app-muted); font-size: .9rem; }
+.team-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.team-list { min-width: 0; padding: 12px; border: 1px solid var(--app-border); border-radius: 9px; }
+.team-list h4 { margin: 0 0 8px; font-size: .95rem; }
+.team-list ul { display: grid; gap: 6px; min-height: 44px; margin: 0; padding: 0; list-style: none; }
+.team-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 7px 9px; border: 1px solid var(--app-border); border-radius: 7px; }
+.team-list li span { overflow-wrap: anywhere; }
+.team-list button { flex: 0 0 auto; padding: 4px 8px; border: 0; border-radius: 6px; background: var(--app-surface-muted, #f3f5fa); color: var(--app-primary, #2457c5); font: inherit; cursor: pointer; }
+.team-list button:disabled { cursor: default; opacity: .55; }
+.team-list .team-empty { color: var(--app-muted); border-style: dashed; }
+.inline-form, .agenda-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.inline-form .grow, .agenda-form .grow { flex: 1 1 260px; }
+.agenda-form label { flex: 1 1 160px; }
+.timeline { display: grid; gap: 10px; padding: 0; list-style: none; }
+.timeline li { padding: 12px 14px; border: 1px solid var(--app-border); border-radius: 10px; }
+.timeline .empty-timeline { color: var(--app-muted); border-style: dashed; }
+.timeline time { color: var(--app-muted); font-size: .85rem; }
+.timeline .status-change { display: block; margin-top: 8px; }
+.timeline p { margin: 8px 0 0; white-space: pre-wrap; }
+.form-error { color: var(--app-error, #b42318); }
+
+@media (max-width: 680px) {
+  .field-grid { grid-template-columns: 1fr; }
+  .team-lists { grid-template-columns: 1fr; }
+  .detail-toolbar { align-items: stretch; flex-direction: column-reverse; }
+  .detail-toolbar > * { justify-content: center; }
+  .tab-content { padding: 14px 0; }
+}

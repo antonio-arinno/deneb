@@ -1,20 +1,22 @@
 # Deneb — documento técnico-funcional
 
-**Última revisión:** 2026-11-14  
-**Estado:** fichaje e historial visual integrados; automatización E2E y revisión visual pendientes.  
+**Última revisión:** 2026-12-06
+**Estado:** fichaje, historial, gestión de contratos y expedientes con dimensiones configurables integrados; validación contra MySQL pendiente.
 **Propósito:** describir lo que existe hoy en Deneb y servir como referencia viva para documentar su evolución.
 
 ## 1. Resumen ejecutivo
 
 Deneb parte de la base generada con **Canopus App Scaffolder** y se ha completado como una aplicación web multiempresa para gestionar organizaciones, cuentas de usuario, roles y autenticación. La aplicación ya ofrece flujos reales de registro, inicio de sesión, perfil y administración de usuarios, con separación de datos por organización.
 
-La primera funcionalidad de negocio es el fichaje laboral automático. El backend dispone de persistencia y API para asegurar la entrada diaria, registrar o retirar la salida y resolver llamadas concurrentes. El frontend registra la entrada al acceder a la zona privada y presenta confirmaciones al salir o reabrir una jornada. Mi perfil y el detalle administrativo de usuario muestran además el historial paginado de jornadas, sin filtros ni edición. El alcance y las decisiones iniciales están en el [documento de trabajo de fichaje laboral](./FICHAJE_LABORAL.md); la ampliación del historial se recoge en [HISTORIAL_FICHAJES_USUARIO.md](./HISTORIAL_FICHAJES_USUARIO.md). Las capacidades de organización y usuarios siguen siendo infraestructura común, **no una definición completa del producto final**.
+La primera funcionalidad de negocio fue el fichaje laboral automático. El backend dispone de persistencia y API para asegurar la entrada diaria, registrar o retirar la salida y resolver llamadas concurrentes. El frontend registra la entrada al acceder a la zona privada y presenta confirmaciones al salir o reabrir una jornada. Mi perfil y el detalle administrativo de usuario muestran además el historial paginado de jornadas. El alcance del fichaje está en el [documento de trabajo de fichaje laboral](./FICHAJE_LABORAL.md); la ampliación del historial se recoge en [HISTORIAL_FICHAJES_USUARIO.md](./HISTORIAL_FICHAJES_USUARIO.md).
+
+Se ha añadido un módulo de expedientes: cada organización tiene contratos iniciales para Helvetia, Murimar y Occident; sus usuarios pueden registrar y consultar expedientes, añadir notas y acciones de agenda, actualizar estados y asignar colaboradores. Los administradores pueden configurar para cada contrato los ramos, tipos de siniestro, causas y garantías disponibles; las opciones con el mismo nombre se comparten dentro de la organización. Los estados también se guardan en un catálogo común por organización y se asignan por contrato. Los datos económicos, adjuntos, importación e integración siguen fuera de este incremento.
 
 En esta revisión:
 
-- **Implementado:** aplicación ejecutable, acceso multiempresa, roles básicos, interfaz de autenticación y gestión de usuarios, fichaje e historial paginado en frontend/API, con pruebas Angular y backend en H2.
-- **Pendiente de verificación:** E2E automatizada del fichaje, revisión visual de las últimas mejoras y pruebas automatizadas de operaciones/concurrencia contra MySQL.
-- **Evolución futura:** otros procesos de negocio cuando se soliciten.
+- **Implementado:** aplicación ejecutable, acceso multiempresa, roles básicos, autenticación/gestión de usuarios, fichaje e historial paginado, y flujo inicial de expedientes con pruebas Angular y backend en H2.
+- **Pendiente de verificación:** revisión visual del flujo de expedientes y validación de migraciones y operaciones contra MySQL.
+- **Evolución futura:** costes, recobros, pagos, motivos detallados de cierre, adjuntos, importación, integraciones y plantillas configurables.
 
 ## 2. Alcance funcional actual
 
@@ -23,8 +25,8 @@ En esta revisión:
 | Actor | Capacidades actuales |
 | --- | --- |
 | Visitante | Crear una organización con su primera cuenta administradora e iniciar sesión. |
-| Usuario (`ROLE_USER`) | Consultar y actualizar su perfil, cambiar su contraseña, consultar su historial de fichajes y registrar entrada diaria automáticamente; confirmar salida o reapertura mediante diálogos. |
-| Administrador (`ROLE_ADMIN`) | Usar lo anterior, administrar las cuentas de usuario de su organización y consultar el historial de fichajes de sus usuarios. |
+| Usuario (`ROLE_USER`) | Consultar y actualizar su perfil, usar el fichaje y gestionar los expedientes, notas y acciones de agenda de su organización. |
+| Administrador (`ROLE_ADMIN`) | Usar lo anterior, administrar usuarios y contratos de su organización y consultar el historial de fichajes de sus usuarios. |
 
 Cada cuenta pertenece a una organización. Las operaciones administrativas obtienen la organización desde la identidad autenticada, no desde un identificador de empresa enviado por el navegador. Un administrador no puede consultar ni dar de baja cuentas de otra organización, y no puede darse de baja mediante la operación de administración.
 
@@ -36,6 +38,8 @@ Cada cuenta pertenece a una organización. Las operaciones administrativas obtie
 4. **Cambio de contraseña:** requiere la contraseña actual y valida la nueva.
 5. **Administración de usuarios:** un administrador consulta un listado paginado, ve el nivel de acceso y crea cuentas Usuario o Administrador (Usuario por defecto) de su propia organización. Puede cambiar el nivel desde el detalle mediante confirmación, pero no el suyo propio. El detalle muestra el historial paginado de fichajes de esa cuenta, sólo si pertenece a la organización del administrador. La baja desactiva la cuenta; no borra físicamente su identidad ni los registros de negocio asociados. Cambios y bajas preservan al menos un administrador activo, también ante operaciones simultáneas.
 6. **Fichaje:** el acceso a la zona privada asegura la primera entrada diaria. Al cerrar sesión, el usuario puede finalizar la jornada, salir sin fichar o cancelar. Si ya existe una salida, se informa sin sobrescribirla; al acceder de nuevo ese día puede mantenerla o retirarla para continuar. El cierre abrupto no registra salida y no se usan señales periódicas de presencia.
+7. **Expedientes:** el usuario consulta un listado paginado y filtra por número, contrato y estado; los usuarios normales ven los expedientes en los que figuran como contribuidores y los administradores todos los expedientes de su organización. Si el tramitador debe ver un expediente en su listado, también debe figurar como contribuidor. El usuario crea expedientes con datos comunes y clasificación mediante las opciones asociadas a su contrato, y abre su ficha para editar datos, añadir notas al evolutivo, programar acciones y cambiar el estado. Referencia y Observaciones aparecen para todos los contratos. Cada expediente tiene un tramitador principal y uno o más contribuidores; el creador queda asignado inicialmente y el equipo puede modificarse desde la ficha. Sólo se pueden añadir usuarios activos de la misma organización; las asignaciones existentes se conservan si una cuenta se desactiva. Los cambios de estado y las nuevas entradas quedan registrados con actor y fecha. Los contratos y los expedientes están limitados a la organización autenticada.
+8. **Contratos:** el administrador lista contratos activos e inactivos, crea uno copiando los estados de otro contrato activo y configura los estados y las dimensiones de ramo, tipo de siniestro, causa y garantía. Puede asociar estados compartidos, crear estados exclusivos del contrato, cambiar el nombre sólo para ese contrato o propagarlo a todos los contratos que compartan el estado. Cada contrato debe conservar un estado inicial. No se puede retirar un estado que todavía sea el estado actual de algún expediente; las asociaciones sin referencias históricas se borran y las citadas por el historial se desactivan para conservarlo. La inactivación conserva los expedientes, pero impide nuevas altas. Los códigos de Helvetia, Murimar y Occident son estables.
 
 La unicidad de nombre de usuario y correo electrónico es global, no por organización. Nombre de usuario y correo se normalizan a minúsculas al guardar; el nombre de usuario es la identidad usada para iniciar sesión.
 
@@ -52,20 +56,22 @@ La unicidad de nombre de usuario y correo electrónico es global, no por organiz
 
 ### Funcionalidad que todavía no existe
 
-Fuera del fichaje laboral, no hay catálogo o gestión de productos, proyectos, ventas, pedidos, inventario, facturación, imputaciones ni informes agregados de negocio. El historial de fichajes sólo ofrece consulta paginada, sin filtros, exportación ni edición. La inclusión de otras capacidades dependerá de requisitos confirmados, no de la base reutilizable.
+La gestión de expedientes todavía no incluye costes, pagos, recobros, cierre con motivos detallados, adjuntos, importación, integración con aseguradoras, exportación ni informes. Otros módulos de negocio dependerán de requisitos confirmados, no sólo de la base reutilizable.
 
 ## 3. Interfaz y navegación
 
 El frontend Angular organiza la experiencia en dos zonas:
 
-- **Zona pública:** bienvenida en `/`, con acceso al login; registro e inicio de sesión siguen disponibles en `/auth/register` y `/auth/login`.
-- **Zona autenticada:** Inicio (`/home`) para todos los usuarios y navegación a Usuarios sólo para administradores. Mi perfil no aparece en el sidenav; permanece accesible desde el menú de cuenta.
+- **Zona pública:** pantalla de bienvenida en `/` con un icono provisional de protección/seguros; el menú público ofrece registro e inicio de sesión en `/auth/register` y `/auth/login`. La pantalla queda preparada como espacio promocional para un posible carrusel futuro, todavía no implementado.
+- **Zona autenticada:** Inicio (`/home`) y Expedientes para usuarios autenticados; navegación a Usuarios sólo para administradores. Mi perfil no aparece en el sidenav; permanece accesible desde el menú de cuenta.
 
 Abrir `/` sin sesión muestra la bienvenida, no el formulario de login. Con una sesión válida, `/` conduce a Inicio. Una ruta desconocida vuelve al inicio correspondiente; una ruta privada sin sesión sigue requiriendo autenticación. La marca de la cabecera enlaza al inicio público o privado según el layout.
 
-Las pantallas de administración incluyen listado paginado, alta y detalle. La interfaz emplea Angular Material, layouts responsive para escritorio y móvil, validación de formularios, estados de carga/error y notificaciones Snackbar. Las rutas cargan las funcionalidades de autenticación, perfil y usuarios bajo demanda; guards de cliente mejoran la navegación, pero la autorización efectiva también se aplica en el backend.
+Las pantallas de administración incluyen listado paginado, alta y detalle. La interfaz emplea Angular Material, layouts responsive para escritorio y móvil, validación de formularios, estados de carga/error y notificaciones Snackbar. Las rutas cargan autenticación, perfil, usuarios y expedientes bajo demanda; guards de cliente mejoran la navegación, pero la autorización efectiva también se aplica en el backend.
 
-El detalle de usuario sigue la referencia visual de Canopus: una ficha compacta con información general, etiquetas discretas y valores destacados de usuario, nombre, apellidos y email. Los datos se distribuyen en dos columnas en escritorio y una en móvil, sin paneles vacíos ni indicadores no disponibles. Debajo de la ficha se muestra la tabla reutilizable de historial. Las acciones de volver al listado, cambiar nivel y deshabilitar se integran en la ficha; la deshabilitación mantiene la confirmación y la baja lógica de la cuenta.
+El área Expedientes ofrece búsqueda por número externo, filtros por contrato y una o varias categorías, alta y ficha. Las categorías son comunes a todos los contratos y pueden seleccionarse sin elegir antes un contrato; el estado concreto sigue mostrándose en cada fila. El listado se limita a expedientes donde el usuario autenticado figura como contribuidor; `ROLE_ADMIN` ve todos los expedientes de su organización. El tramitador debe figurar también como contribuidor para que el expediente aparezca en su listado. Los resultados se agrupan en paneles desplegables por contrato; cada encabezado muestra el nombre del contrato y el total de expedientes coincidentes, calculado sobre todos los resultados de los filtros actuales, no sólo la página visible. La paginación sigue siendo global. El alta organiza los campos en dos pestañas: **Datos**, con identificación, tramitación, asegurado, fechas y clasificación, y **Tercero / Causante**. El botón de creación permanece fuera de las pestañas y combina los datos de ambas. La ficha organiza el expediente en cinco pestañas: **Datos**, **Tercero / Causante**, **Estado**, **Evolutivo** y **Agenda**. En Datos, la clasificación muestra combos sólo para dimensiones que tienen opciones asociadas al contrato; **Referencia** y **Observaciones** aparecen siempre. Los valores elegidos se almacenan como referencias a opciones de catálogo. La configuración del equipo presenta usuarios activos disponibles y contribuidores asignados, siguiendo el patrón de Canopus; se puede añadir o retirar a usuarios, manteniendo siempre al menos un contribuidor. El creador queda asignado al crear el expediente. Los campos editables, incluida la composición del equipo, se guardan desde una acción común en la propia ficha; cambiar de pestaña no descarta los cambios pendientes. Las notas y acciones son registros añadidos; no se sobrescriben. El formulario de mantenimiento de contratos se organiza en **General** (identidad, responsable y, al crear, contrato modelo), **Estados** y **Clasificación**. El responsable se elige entre usuarios activos de la organización. Un único botón guarda los cambios de todas las pestañas; se podrán incorporar datos de contacto cuando se definan los campos requeridos. Las etiquetas iguales de las dimensiones se reutilizan entre contratos de la misma organización. Los importes y campos no definidos no se solicitan todavía.
+
+Mi perfil y el detalle administrativo de usuario comparten el lenguaje visual de tarjetas y secciones de identidad/acceso. En el detalle administrativo, la información general y el nivel de acceso se muestran en paneles separados, en columnas en escritorio y apilados en móvil; se evitan paneles vacíos. Debajo se muestra la tabla reutilizable de historial. El enlace para volver a usuarios aparece arriba a la izquierda; cambiar nivel y deshabilitar se integran en la ficha. La deshabilitación mantiene la confirmación y la baja lógica de la cuenta.
 
 El nivel de acceso también aparece en listado, ficha y perfil (sólo consulta en
 el perfil). El alta administrativa incorpora el selector Usuario/Administrador;
@@ -89,6 +95,20 @@ Si falla una consulta o un registro de salida, se muestra el error y se ofrecen 
 
 La marca actual se denomina **Deneb**. El texto y la paleta se centralizan en `frontend/src/app/core/config/brand.ts`; no representan todavía una identidad visual de un negocio conocido.
 
+### Patrones de look & feel y comportamiento reutilizables
+
+Aplicar estos patrones al crear nuevas pantallas, adaptando sus datos y acciones al flujo concreto:
+
+- **Listados de entidades:** usar tablas con filas seleccionables que abren la ficha/configuración al hacer clic o al pulsar **Enter** o **Espacio**. Las filas deben ser accesibles por teclado, tener nombre accesible y estados visuales de hover/foco; durante una carga no deben iniciar navegación. Evitar columnas de acciones por fila cuando la fila completa ya abre el detalle: trasladar las acciones secundarias a esa pantalla. En móvil, permitir desplazamiento horizontal de la tabla antes que comprimir campos hasta hacerlos ilegibles.
+- **Búsqueda de expedientes:** mostrar los tres filtros (contrato, categoría y número) en una sola fila en pantallas amplias; apilarlos en pantallas estrechas. Mantener la agrupación por contrato y la paginación global.
+- **Fichas de usuario/perfil:** reutilizar tarjetas y paneles de identidad/acceso, con paneles paralelos en escritorio y apilados en móvil. Mantener cada acción propia del módulo y no mostrar secciones vacías.
+- **Retorno a listados:** en las fichas y configuraciones, colocar «← Volver a [entidad]» arriba a la izquierda; mantener las acciones principales agrupadas a la derecha y adaptar la disposición a móvil. Si la navegación abandona cambios sin guardar, pedir confirmación.
+- **Contratos:** la fila del listado abre la configuración del contrato. Las acciones **Ver expedientes** (filtrado por ese contrato) y **Dar de baja/Reactivar** viven en la pantalla de modificación. Al volver a la lista o salir a los expedientes con cambios sin guardar, pedir confirmación. Guardar cambios de un contrato existente mantiene al usuario en su configuración y confirma el resultado; al crear uno nuevo se muestra confirmación y se abre su configuración.
+- **Confirmaciones y errores de formulario:** tras guardar modificaciones, cambiar estados o añadir notas/acciones, mostrar una notificación Snackbar global y temporal; no dejar un mensaje estático de éxito dentro del formulario. Los errores accionables del servidor se muestran junto al campo, sin duplicarlos en un Snackbar, y el formulario desplaza el campo al viewport y le da foco; si está en otra pestaña, la selecciona primero. Los errores sin campo asociado permanecen visibles en el formulario. Los errores de validación local conservan su presentación habitual.
+- **Altas:** después de confirmar el éxito del servidor, mostrar una notificación Snackbar global con el tipo de elemento y resultado —«Usuario creado correctamente», «Expediente creado correctamente» o «Contrato creado correctamente»— y abrir la ficha del registro creado (la configuración del contrato). Los errores de creación se muestran como errores y nunca como confirmaciones de éxito.
+- **Evolutivo:** en los cambios de estado automáticos, mostrar la fecha en su propia línea y debajo la descripción del cambio en negrita, diferenciándola de las notas manuales.
+- **Bienvenida pública:** por ahora muestra únicamente el icono local de protección/seguros (Tabler Icons, licencia MIT y atribución en el SVG). Mantener libre el espacio de bienvenida para el carrusel promocional futuro; conservar el acceso a login/registro en el menú público.
+
 ## 4. API funcional
 
 | Método | Ruta | Acceso | Resultado |
@@ -109,6 +129,25 @@ La marca actual se denomina **Deneb**. El texto y la paleta se centralizan en `f
 | `POST` | `/api/attendance/today/access` | Autenticado | Asegura una única jornada del día local para el usuario y devuelve si está abierta o cerrada. |
 | `POST` | `/api/attendance/today/reopen` | Autenticado | Retira la salida vigente de la jornada de hoy; mantiene la entrada original. |
 | `POST` | `/api/attendance/today/clock-out` | Autenticado | Registra la salida actual o devuelve `ALREADY_RECORDED` si ya se cerró desde otro terminal. |
+| `GET` | `/api/claims/contracts` | Autenticado | Lista contratos activos; `includeInactive=true` incluye inactivos para consultar sus expedientes históricos. |
+| `GET` | `/api/claims/handlers` | Autenticado | Lista usuarios activos de la organización para asignar el expediente. |
+| `GET` | `/api/claims/contracts/{contractId}/statuses` | Autenticado | Lista los estados disponibles para un contrato de la organización. |
+| `GET` | `/api/claims/contracts/{contractId}/dimensions` | Autenticado | Devuelve las opciones de clasificación asociadas al contrato. |
+| `GET` | `/api/contracts` | `ROLE_ADMIN` | Lista contratos activos e inactivos de la organización. |
+| `GET` | `/api/contracts/{contractId}` | `ROLE_ADMIN` | Consulta un contrato de la organización, aunque esté inactivo. |
+| `GET` | `/api/contracts/{contractId}/dimensions` | `ROLE_ADMIN` | Consulta las asociaciones de dimensiones para modificar el contrato. |
+| `GET` | `/api/contracts/{contractId}/statuses` | `ROLE_ADMIN` | Consulta el catálogo de estados de la organización y los estados asociados al contrato. |
+| `PUT` | `/api/contracts/{contractId}/statuses` | `ROLE_ADMIN` | Actualiza asociaciones, orden y estado inicial; permite crear estados exclusivos y renombrar estados compartidos globalmente. |
+| `POST` | `/api/contracts` | `ROLE_ADMIN` | Crea un contrato copiando las asociaciones de estados de un contrato modelo activo y asocia las dimensiones recibidas. |
+| `PUT` | `/api/contracts/{contractId}` | `ROLE_ADMIN` | Modifica código, nombre y asociaciones de dimensiones; no permite retirar opciones usadas por expedientes. |
+| `PATCH` | `/api/contracts/{contractId}/active` | `ROLE_ADMIN` | Activa o inactiva el contrato sin borrar su historial. |
+| `GET` | `/api/claims?page=0&size=20` | Autenticado | Lista expedientes paginados donde el usuario figura como contribuidor; `ROLE_ADMIN` ve todos los de su organización. Acepta filtros `contractId`, uno o varios parámetros `categories` y `number`, y devuelve el total por contrato bajo esos filtros. |
+| `POST` | `/api/claims` | Autenticado | Crea un expediente en un contrato propio; requiere contrato, número externo y estado válido. |
+| `GET` | `/api/claims/{caseId}` | Autenticado | Consulta la ficha del expediente y su evolutivo/agenda. |
+| `PUT` | `/api/claims/{caseId}` | Autenticado | Actualiza los campos de la ficha y `contributorUserIds`; el contrato y el número externo no se cambian. Debe quedar al menos un contribuidor. |
+| `POST` | `/api/claims/{caseId}/notes` | Autenticado | Añade una nota al evolutivo. |
+| `POST` | `/api/claims/{caseId}/agenda` | Autenticado | Programa una acción con fecha, texto y código opcional. |
+| `PUT` | `/api/claims/{caseId}/status` | Autenticado | Cambia a un estado perteneciente al contrato del expediente y registra la transición. |
 | `GET` | `/actuator/health` | Público | Devuelve el estado de salud sin detalles internos. |
 | `GET` | `/actuator/metrics/**` | `ROLE_ADMIN` | Expone métricas de Actuator cuando están disponibles. |
 
@@ -124,14 +163,15 @@ Deneb es un **monolito modular pragmático**, no una implementación estricta de
 | --- | --- |
 | `shared` | Errores y contratos técnicos compartidos. |
 | `organization` | Organizaciones, cuentas, roles, persistencia y casos de uso de cuentas. |
+| `claims` | Contratos de aseguradoras, expedientes, catálogos de estado y entradas de seguimiento. |
 | `security` | Identidad autenticada, BCrypt, JWT y políticas Spring Security. |
 | `attendance` | Jornadas diarias, transiciones de entrada/salida y persistencia propia, sin dependencia del módulo de cuentas. |
 | `web-adapters` | API HTTP, DTOs, validación, mapeos y errores JSON. |
 | `main` | Arranque, composición, configuración por perfiles y migraciones Flyway. |
 
-Dependencias en el reactor: `security -> organization`; `web-adapters -> organization + security + attendance + shared`; `main` compone los módulos. Para la consulta administrativa, `web-adapters` valida la cuenta usando `AccountService` y el `companyId` autenticado antes de solicitar el historial a `attendance`; el módulo de fichajes no depende de `organization`.
+Dependencias en el reactor: `security -> organization`; `claims -> organization + shared`; `web-adapters -> organization + claims + security + attendance + shared`; `main` compone los módulos. `claims` aprovisiona los catálogos iniciales ante el alta de una organización y al arrancar para organizaciones ya existentes. Las operaciones de expediente usan el `companyId` autenticado; no aceptan un tenant enviado por el navegador.
 
-En Angular, `core` contiene infraestructura compartida (sesión, guards, HTTP, notificaciones y marca); `layout` separa las zonas pública y privada; `shared` agrupa modelos y controles reutilizables; `features` contiene autenticación, perfil y usuarios.
+En Angular, `core` contiene infraestructura compartida (sesión, guards, HTTP, notificaciones y marca); `layout` separa las zonas pública y privada; `shared` agrupa modelos y controles reutilizables; `features` contiene autenticación, perfil, usuarios y expedientes.
 
 ## 6. Datos actuales
 
@@ -144,6 +184,21 @@ La migración inicial `V1__init_core.sql` define las tablas de identidad y organ
 | `roles` | Nombres de rol únicos; se inicializan `ROLE_USER` y `ROLE_ADMIN`. |
 | `users_roles` | Relación entre cuentas y roles, con claves foráneas. |
 | `user_access_events` | Actor, destinatario, empresa, instante UTC, nivel anterior nullable y nivel nuevo. Auditoría de altas administrativas y cambios efectivos de nivel, con claves foráneas restrictivas. |
+
+La migración `V4__create_claim_management.sql` creó las tablas iniciales del módulo de expedientes. La migración local `V7__normalize_contract_dimensions.sql`, permitida porque no existen entornos desplegados ni datos que conservar, recrea esas tablas con el modelo definitivo. La migración `V8__enable_contract_status_configuration.sql` habilita las asociaciones configurables y los estados de nombre/categoría repetibles. La migración `V9__remove_claim_status_option_code.sql` elimina el código de catálogo sin uso; los estados se identifican mediante su ID y su nombre visible. La migración `V10__add_contract_responsible_user.sql` añade el responsable opcional del contrato y limita la referencia a usuarios de la misma organización:
+
+| Tabla | Contenido |
+| --- | --- |
+| `insurance_contracts` | Contratos asociados a una organización, con código, nombre, responsable opcional y marca de activo. El responsable debe ser un usuario activo de la misma organización al asignarse; si después se desactiva, la referencia se conserva. |
+| `policy_branches`, `incident_types`, `incident_causes`, `guarantees` | Catálogos de opciones por organización, compartibles entre contratos. |
+| `contract_policy_branches`, `contract_incident_types`, `contract_incident_causes`, `contract_guarantees` | Asociaciones de muchos-a-muchos entre contratos y opciones de cada dimensión. |
+| `claim_status_options` | Catálogo de estados por organización; una opción puede compartirse entre contratos o reservarse a uno. |
+| `contract_statuses` | Asociación de estado al contrato, con orden, indicador inicial y activo. Al retirar una asociación sin referencias al historial se elimina; si el evolutivo la cita, se desactiva para conservarlo. |
+| `claim_cases` | Datos comunes del expediente, tramitador opcional, referencia, observaciones y claves a las dimensiones seleccionadas. Número externo único por contrato dentro de una organización. Las claves compuestas garantizan que las opciones pertenezcan al contrato del expediente. |
+| `claim_case_contributors` | Relación muchos-a-muchos entre expedientes y usuarios colaboradores; V6 inicializa las asignaciones con el tramitador o, en su defecto, con quien creó el expediente. |
+| `claim_timeline_entries` | Notas, acciones de agenda y cambios de estado, con fecha/actor y datos específicos de cada tipo. |
+
+El alta de cada organización provisiona sus tres contratos y estados iniciales; las opciones iniciales coincidentes se comparten en el catálogo de la organización. El arranque cubre organizaciones existentes. El administrador puede reutilizar un estado del catálogo, crear uno exclusivo o modificar el nombre de la opción compartida. Al renombrar una opción solo para un contrato, la opción anterior se elimina del catálogo si ya no está asociada a ningún contrato; si otro contrato todavía la usa, se conserva. No se puede retirar un estado si sigue siendo el estado actual de expedientes; sin referencias al historial, se elimina físicamente la asociación del contrato, mientras que los estados citados por el evolutivo se desactivan para conservar sus IDs y etiquetas históricas. La baja de contrato en la aplicación es una inactivación y mantiene accesible el historial, aunque no permite crear nuevos expedientes bajo ese contrato. Si un contrato se elimina directamente en la base de datos, las claves foráneas lo eliminan en cascada junto a sus asociaciones, estados, expedientes y entradas de historial. Los expedientes y contratos llevan el `company_id` autenticado y las claves foráneas impiden asociar dimensiones de otra organización o contrato.
 
 La migración `V2__create_attendance_days.sql` añade `attendance_days`, con `user_id`, fecha local, entrada UTC y salida UTC nullable; impone unicidad por usuario/fecha y restringe el borrado físico de usuarios referenciados. Flyway evoluciona el esquema; Hibernate valida el esquema existente (`ddl-auto=validate`).
 
@@ -196,6 +251,7 @@ aún no existen.
 - El token dura 30 minutos y el frontend lo guarda en `sessionStorage`.
 - La desactivación de una cuenta impide nuevos logins y el uso de sus tokens ya emitidos, porque el backend comprueba la cuenta en las peticiones autenticadas.
 - El historial propio usa el `userId` de la identidad autenticada; nunca acepta un identificador de usuario suministrado por el cliente. La consulta administrativa requiere `ROLE_ADMIN` y comprueba la cuenta objetivo contra el `companyId` autenticado; cuentas inexistentes, deshabilitadas o de otra organización devuelven `404`.
+- Las rutas de expedientes requieren autenticación. El backend obtiene el `companyId` de `AccountPrincipal`, valida contrato y estado dentro de esa organización y consulta cada expediente por `caseId + companyId`; un contrato/expediente de otra organización devuelve `404`. El listado limita `ROLE_USER` a los expedientes donde figura como contribuidor y muestra a `ROLE_ADMIN` todos los de su organización. Este filtro del listado facilita el trabajo, pero no es una autorización por expediente: un usuario autenticado de la misma organización puede abrir o modificar un expediente aunque no figure como contribuidor.
 - El filtro Bearer utiliza también las autoridades actuales de la cuenta: los
   cambios de nivel afectan a la siguiente petición, aunque el JWT sea anterior.
   La interfaz reconcilia nivel/roles mediante `/api/profile` al restaurar una
@@ -236,6 +292,8 @@ Tras el cierre del proyecto de fichaje por el usuario, la mejora de navegación 
 
 El **2026-11-14** se implementó el historial paginado de fichajes. `.\mvnw.cmd -pl main -am test` pasó: 10 pruebas entre módulos, incluidas 3 pruebas de integración H2 de fichaje que comprueban orden, paginación, lista vacía, permisos y aislamiento por organización (incluidas cuentas deshabilitadas). `npm test` pasó con 74 pruebas en 19 archivos, incluyendo servicios, estados independientes de perfil/detalle, paginación de servidor y formato Madrid/duración en ambos cambios estacionales. `npm run build` pasó; el bundle inicial fue 749,35 kB frente al presupuesto de advertencia de 600 kB. No se ejecutó Playwright porque su configuración inicia sólo el frontend y no había un backend E2E configurado; tampoco se validó MySQL en esta entrega.
 
+El **2026-11-26** se añadió el primer flujo de expedientes. `.\mvnw.cmd -B -pl main -am test` pasó con 11 pruebas en el reactor, incluida una prueba MockMvc/H2 de aprovisionamiento por organización, alta, filtros, evolutivo, agenda, cambio de estado, duplicados y aislamiento entre organizaciones. `npm test -- --watch=false` pasó con 77 pruebas en 20 archivos; `npm run build` pasó con un aviso de bundle inicial de 759,84 kB frente al presupuesto de 600 kB. Estas pruebas no sustituyen una validación de la migración V4 y de los flujos contra MySQL ni una revisión visual del nuevo flujo. El catálogo inicial de estados contiene las opciones principales observadas; las subopciones/motivos detallados de cierre y su correspondencia deben completarse con validación funcional.
+
 El informe de validación existente, generado el **2026-10-10**, registra:
 
 - Maven `clean verify`: correcto; una clase de integración backend y un test.
@@ -251,6 +309,8 @@ Estos resultados son evidencia de la ejecución documentada en esa fecha, no una
 ## 10. Alcance acordado y evolución futura
 
 Las decisiones funcionales del fichaje de esta primera versión están acordadas y recogidas en el [documento de trabajo](./FICHAJE_LABORAL.md): zona Madrid, conservación de autoría ante bajas, confirmaciones, tratamiento de errores y jornadas por fecha local.
+
+Para expedientes, cada organización dispone inicialmente de Helvetia, Murimar y Occident; mantiene estados configurables por contrato con categorías comunes y guarda campos tipados explícitos para estos tres casos. Los administradores pueden crear contratos copiando estados de un modelo, asociar opciones existentes, crear estados exclusivos y decidir si renombrar una opción sólo localmente o para todos los contratos que la comparten. Los detalles de cierre y las reglas de costes/recobros/pagos siguen pendientes de definición.
 
 Antes de ampliar el producto, habrá que definir:
 

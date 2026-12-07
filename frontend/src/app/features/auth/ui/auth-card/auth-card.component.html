@@ -40,7 +40,7 @@
       @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
     </mat-card-content>
     <mat-card-footer>
-      <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid || pending()">
+      <button mat-flat-button color="primary" type="submit" [disabled]="pending()">
         {{ pending() ? 'Enviando…' : (registration() ? 'Crear cuenta' : 'Entrar') }}
       </button>
     </mat-card-footer>

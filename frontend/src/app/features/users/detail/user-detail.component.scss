@@ -1,3 +1,7 @@
+.detail-toolbar {
+  padding: 0 20px;
+}
+
 .detail-actions {
   padding: 0 20px 20px;
 }
@@ -17,6 +21,10 @@
 }
 
 @media (max-width: 600px) {
+  .detail-toolbar {
+    padding: 0 12px;
+  }
+
   .detail-actions {
     padding: 0 12px 12px;
   }

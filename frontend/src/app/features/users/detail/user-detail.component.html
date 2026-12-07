@@ -1,5 +1,8 @@
 <app-user-card [user]="user()" [loading]="requestState.loading()" [error]="requestState.error()"
     (retry)="retry()">
+  <div card-toolbar class="detail-toolbar">
+    <a mat-button routerLink="/users">← Volver a usuarios</a>
+  </div>
   <div card-actions class="detail-actions">
     @if (deletionState.error()) {
       <p class="form-error" role="alert">{{ deletionState.error() }}</p>
@@ -10,7 +13,6 @@
       </p>
     }
     <div class="action-buttons">
-      <a mat-stroked-button routerLink="/users">Volver a usuarios</a>
       @if (!requestState.loading() && user()) {
         <button mat-flat-button type="button" [disabled]="ownAccount || accessState.pending() || deletionState.pending()" (click)="changeLevel()">
           {{ accessState.pending() ? 'Cambiando…' : 'Cambiar nivel de acceso' }}

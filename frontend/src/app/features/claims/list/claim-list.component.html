@@ -1,0 +1,92 @@
+<mat-card class="page-card claim-list">
+  <mat-card-header>
+    <mat-card-title>Expedientes</mat-card-title>
+    <mat-card-subtitle>Gestión de siniestros por contrato</mat-card-subtitle>
+  </mat-card-header>
+  <mat-card-content>
+    <div class="list-actions">
+      <div class="search-filters">
+        <mat-form-field appearance="outline">
+          <mat-label>Contrato</mat-label>
+          <mat-select [ngModel]="contractFilter()" (ngModelChange)="onContractChange($event)">
+            <mat-option [value]="null">Todos</mat-option>
+            @for (contract of contracts(); track contract.id) {
+              <mat-option [value]="contract.id">{{ contract.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Categoría</mat-label>
+          <mat-select multiple [ngModel]="categoryFilter()" (ngModelChange)="onCategoryChange($event)">
+            @for (category of categories; track category.value) {
+              <mat-option [value]="category.value">{{ category.label }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Número de siniestro</mat-label>
+          <input matInput [ngModel]="numberFilter()" (ngModelChange)="numberFilter.set($event)" (keyup.enter)="search()">
+        </mat-form-field>
+      </div>
+      <div class="search-buttons">
+        <button mat-flat-button color="primary" type="button" (click)="search()">Buscar</button>
+        <a mat-flat-button color="primary" routerLink="/claims/new">Nuevo expediente</a>
+      </div>
+    </div>
+
+    @if (error()) {
+      <div class="state-message error" role="alert">
+        <span>{{ error() }}</span>
+        <button mat-button type="button" (click)="load(pageIndex(), pageSize())">Reintentar</button>
+      </div>
+    } @else if (loading()) {
+      <p class="state-message" role="status">Cargando expedientes…</p>
+    } @else if (!pageData()?.content?.length) {
+      <p class="state-message">No hay expedientes que coincidan con la búsqueda.</p>
+    } @else {
+      <mat-accordion multi class="contract-groups">
+        @for (group of contractGroups(); track group.contractId) {
+          <mat-expansion-panel expanded>
+            <mat-expansion-panel-header>
+              <mat-panel-title>{{ group.contractName }}</mat-panel-title>
+              <mat-panel-description>
+                <span class="contract-count">
+                  {{ group.totalCases }} {{ group.totalCases === 1 ? 'expediente' : 'expedientes' }}
+                </span>
+              </mat-panel-description>
+            </mat-expansion-panel-header>
+
+            <div class="table-wrap">
+              <table mat-table [dataSource]="group.claims" [trackBy]="trackClaim" [attr.aria-label]="'Expedientes de ' + group.contractName">
+                <ng-container matColumnDef="number">
+                  <th mat-header-cell *matHeaderCellDef>Número</th>
+                  <td mat-cell *matCellDef="let claim">{{ claim.externalNumber }}</td>
+                </ng-container>
+                <ng-container matColumnDef="insured">
+                  <th mat-header-cell *matHeaderCellDef>Asegurado</th>
+                  <td mat-cell *matCellDef="let claim">{{ claim.insuredName || '—' }}</td>
+                </ng-container>
+                <ng-container matColumnDef="status">
+                  <th mat-header-cell *matHeaderCellDef>Estado</th>
+                  <td mat-cell *matCellDef="let claim"><span class="status-chip">{{ claim.statusLabel }}</span></td>
+                </ng-container>
+                <ng-container matColumnDef="nextAdvance">
+                  <th mat-header-cell *matHeaderCellDef>Próximo avance</th>
+                  <td mat-cell *matCellDef="let claim">{{ claim.nextAdvanceDate || 'Sin fecha prevista' }}</td>
+                </ng-container>
+                <tr mat-header-row *matHeaderRowDef="columns"></tr>
+                <tr mat-row *matRowDef="let row; columns: columns" role="link"
+                  [attr.aria-label]="'Abrir expediente ' + row.externalNumber"
+                  [attr.tabindex]="loading() ? -1 : 0" [attr.aria-disabled]="loading()"
+                  (click)="openClaim(row)" (keydown.enter)="openClaim(row)"
+                  (keydown.space)="$event.preventDefault(); openClaim(row)"></tr>
+              </table>
+            </div>
+          </mat-expansion-panel>
+        }
+      </mat-accordion>
+      <mat-paginator [length]="pageData()?.totalElements ?? 0" [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()" [pageSizeOptions]="[10, 20, 50]" (page)="changePage($event)" />
+    }
+  </mat-card-content>
+</mat-card>
