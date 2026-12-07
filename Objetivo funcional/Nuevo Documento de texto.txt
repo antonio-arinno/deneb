@@ -1,2 +1,0 @@
-Añade un campo responsable del contrato a la tabla contrato, en el frontend de momento será un combo con todos los usuarios, quizá mas adelante hagamos varios roles para determinar quien puede ser responsable de un contrato, pero eso lo dejaremos para mas adelante.
-
